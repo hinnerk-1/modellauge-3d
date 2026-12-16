@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#152236"/>
+      <stop offset="100%" stop-color="#080c14"/>
+    </radialGradient>
+    <radialGradient id="cavity" cx="62%" cy="54%" r="62%">
+      <stop offset="0%" stop-color="#e59736"/>
+      <stop offset="68%" stop-color="#b86618"/>
+      <stop offset="100%" stop-color="#5a2908"/>
+    </radialGradient>
+    <linearGradient id="lensFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c2f0ff" stop-opacity="0.96"/>
+      <stop offset="45%" stop-color="#4bc2ff" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#1774d4" stop-opacity="0.94"/>
+    </linearGradient>
+    <linearGradient id="corneaFill" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#c4eeff" stop-opacity="0.56"/>
+      <stop offset="100%" stop-color="#5bb8eb" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="rayGold" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#ffd566" stop-opacity="0.35"/>
+      <stop offset="32%" stop-color="#ffd566" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#69f2c2" stop-opacity="0.98"/>
+    </linearGradient>
+    <filter id="lensGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="roundClip">
+      <rect x="0" y="0" width="512" height="512" rx="112" ry="112"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#roundClip)">
+    <!-- Hintergrund (Stellarium Dark Mode) -->
+    <rect width="512" height="512" fill="url(#bg)"/>
+
+    <!-- Sehnerv (hinten unten rechts) -->
+    <path d="M 412 287 L 488 314 L 472 364 L 392 335 Z" fill="#ebe0c8"/>
+    <path d="M 408 300 L 482 325 L 476 350 L 398 325 Z" fill="#e0b585" opacity="0.68"/>
+
+    <!-- Exakt konzentrische Augenhäute um Mittelpunkt (274, 256) -->
+    <!-- Augeninneres (Glaskörperraum) -->
+    <circle cx="274" cy="256" r="112" fill="url(#cavity)"/>
+
+    <!-- 1. Lederhaut (Sklera, cremeweiß, R = 140..164) -->
+    <path d="M 141.3 159.6 A 164 164 0 1 1 141.3 352.4 L 160.7 338.3 A 140 140 0 1 0 160.7 173.7 Z" fill="#f0e6d2"/>
+
+    <!-- 2. Aderhaut (Choroidea, dunkelrot, R = 122..140.5, exakt bündig) -->
+    <path d="M 160.3 173.4 A 140.5 140.5 0 1 1 160.3 338.6 L 175.3 327.7 A 122 122 0 1 0 175.3 184.3 Z" fill="#8d1824"/>
+
+    <!-- 3. Netzhaut (Retina, ockergelb/orange, R = 108..122.5, exakt bündig) -->
+    <path d="M 185.9 170.9 A 122.5 122.5 0 1 1 185.9 341.1 L 196.3 331.0 A 108 108 0 1 0 196.3 181.0 Z" fill="#e6942c"/>
+
+    <!-- Hornhaut (Cornea, vorgewölbt, bündig am Limbus) -->
+    <path d="M 141.3 159.6 C 82 186, 82 326, 141.3 352.4 L 160.7 338.3 C 110 314, 110 198, 160.7 173.7 Z" fill="url(#corneaFill)" stroke="#bfeaff" stroke-width="4" stroke-opacity="0.76"/>
+
+    <!-- Ziliarmuskel & Iris (oben & unten) -->
+    <path d="M 160.7 173.7 L 192 181 L 184 212 L 156 198 Z" fill="#7c1c26"/>
+    <path d="M 160.7 338.3 L 192 331 L 184 300 L 156 314 Z" fill="#7c1c26"/>
+    <rect x="145" y="180" width="11" height="36" rx="5" fill="#467a94"/>
+    <rect x="145" y="296" width="11" height="36" rx="5" fill="#467a94"/>
+
+    <!-- Gelber Fleck & Blinder Fleck auf der inneren Netzhaut -->
+    <ellipse cx="381" cy="256" rx="6" ry="17" fill="#ffd24c"/>
+    <ellipse cx="374" cy="296" rx="6" ry="12" fill="#f3d8b6" opacity="0.92"/>
+
+    <!-- Lichtstrahlen: Eintritt links -> Brechung an Hornhaut & Linse -> Brennpunkt auf Netzhaut -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="26,204 106,208 180,214 378,256" stroke="url(#rayGold)" stroke-width="6.5"/>
+      <polyline points="26,256 102,256 180,256 378,256" stroke="#64f0c0" stroke-width="5.5" stroke-opacity="0.92"/>
+      <polyline points="26,308 106,304 180,298 378,256" stroke="url(#rayGold)" stroke-width="6.5"/>
+    </g>
+
+    <!-- Bikonvexe Linse (transparent-blau mit Cyan-Affordance-Glow) -->
+    <g filter="url(#lensGlow)">
+      <path d="M 180 196 C 150 220, 150 292, 180 316 C 208 292, 208 220, 180 196 Z" fill="url(#lensFill)" stroke="#9ae7ff" stroke-width="4.5"/>
+      <path d="M 170 214 C 161 234, 161 266, 170 286" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-opacity="0.68"/>
+    </g>
+
+    <!-- Fokus-Leuchtpunkt auf dem Gelben Fleck -->
+    <circle cx="378" cy="256" r="10" fill="#6dffca"/>
+    <circle cx="378" cy="256" r="19" fill="#6dffca" opacity="0.28"/>
+  </g>
+</svg>

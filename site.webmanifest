@@ -1,0 +1,30 @@
+{
+  "name": "Modellauge 3D · Sek I & II",
+  "short_name": "Modellauge 3D",
+  "description": "Interaktives, offline-fähiges 3D-Modellauge mit Sagittalschnitt, Akkommodation und Strahlengang (Sek I & II).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

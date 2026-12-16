@@ -87,11 +87,20 @@ export const ANATOMY_ITEMS = [
   {
     id: 'blinder_fleck',
     name: 'Blinder Fleck',
-    sub: '& Sehnerv',
+    sub: 'Papille · Austritt der Nervenfasern',
     mode: 'sek1',
-    anchor: [2.25, -0.78, -0.06],
-    offset: [32, 20],
-    info: 'Austrittsstelle des Sehnervs ohne Lichtsinneszellen. Leitet die elektrischen Impulse ans Gehirn weiter.',
+    anchor: [1.96, -0.66, 0.04],
+    offset: [-14, 22],
+    info: 'Stelle auf der Netzhaut, an der alle Nervenfasern gebündelt das Auge verlassen. Hier sitzen keine Lichtsinneszellen – an diesem Punkt kann das Auge nichts sehen.',
+  },
+  {
+    id: 'sehnerv',
+    name: 'Sehnerv',
+    sub: 'Nervus opticus · Leitung zum Gehirn',
+    mode: 'sek1',
+    anchor: [3.14, -1.02, -0.06],
+    offset: [8, 22],
+    info: 'Kräftiger Nervenstrang aus über einer Million Nervenfasern. Er leitet die elektrischen Impulse der Netzhaut ans Gehirn weiter – erst dort wird das auf dem Kopf stehende Bild wieder richtig herum gedeutet.',
   },
 ];
 

@@ -484,7 +484,8 @@ export function createEyeModel() {
   const nerveSheath = new THREE.Mesh(nerveSheathGeo, nerveSheathMat);
   nerveSheath.position.copy(nerveDir).multiplyScalar(R_SCLERA_OUT - 0.12 + nerveLength * 0.5);
   nerveSheath.quaternion.copy(nerveQuat);
-  nerveSheath.userData.structureId = 'blinder_fleck';
+  nerveSheath.name = 'sehnerv';
+  nerveSheath.userData.structureId = 'sehnerv';
   nerveGroup.add(nerveSheath);
 
   // Inneres Nervenfaserbündel (an der hinteren Schnittkante sichtbar)
@@ -497,7 +498,8 @@ export function createEyeModel() {
   const nerveCore = new THREE.Mesh(nerveCoreGeo, nerveCoreMat);
   nerveCore.position.copy(nerveDir).multiplyScalar(R_SCLERA_OUT - 0.12 + nerveLength * 0.5);
   nerveCore.quaternion.copy(nerveQuat);
-  nerveCore.userData.structureId = 'blinder_fleck';
+  nerveCore.name = 'sehnerv_kern';
+  nerveCore.userData.structureId = 'sehnerv';
   nerveGroup.add(nerveCore);
 
   // Blinder Fleck (Papilla nervi optici) auf der inneren Netzhautoberfläche
@@ -629,6 +631,7 @@ export function createEyeModel() {
       maculaRing,
       blindSpotMesh,
       nerveSheath,
+      nerveCore,
     ],
     update,
     triggerClickPulse,

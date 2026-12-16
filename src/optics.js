@@ -2,7 +2,7 @@
 // umgekehrtes Netzhautbild & Sek-II-Zusatzebenen (Brechkraft, Brennpunkte, Chromatische Aberration)
 import THREE from './three.js';
 import { EYE_CONSTANTS } from './state.js';
-import { createSmartphoneScreenTexture } from './textures.js';
+import { createSmartphoneScreenTexture, createRetinalProjectionTexture } from './textures.js';
 
 const X_CORNEA = EYE_CONSTANTS.CORNEA_X;
 const X_LENS = EYE_CONSTANTS.LENS_X;
@@ -205,39 +205,87 @@ function createSmartphone3D(screenTex) {
 }
 
 /**
- * Erzeugt die leuchtende, um 180° gedrehte (umgekehrte) Smartphone-Projektion auf der Netzhaut
+ * Erzeugt eine sphärisch gekrümmte, immaterielle Lichtprojektion direkt auf der inneren Netzhautwand
+ * (kein schwarzer Rahmen, kein „zweites Mini-Handy“ – reines kopfüber projiziertes Lichtbild!)
  */
-function createRetinalSmartphoneImage(screenTex) {
+function createRetinalLightProjection(projTex) {
   const group = new THREE.Group();
-  group.name = 'netzhautbild_smartphone';
+  group.name = 'netzhaut_lichtprojektion';
 
-  // Feiner dunkler Kontrastrahmen hinter der Projektion (hebt das Bild klar von der ockergelben Netzhaut ab)
-  const borderMat = new THREE.MeshBasicMaterial({
-    color: 0x0b1320,
+  const segU = 16;
+  const segV = 24;
+  const geo = new THREE.BufferGeometry();
+  const vertCount = (segU + 1) * (segV + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+
+  for (let iv = 0; iv <= segV; iv++) {
+    const v = iv / segV;
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = iu / segU;
+      const idx = iv * (segU + 1) + iu;
+      // Um 180° gedrehte UVs (umgekehrtes, seitenverkehrtes reelles Netzhautbild: Rot unten, Grün oben!)
+      uvs[idx * 2] = 1 - u;
+      uvs[idx * 2 + 1] = 1 - v;
+    }
+  }
+  for (let iv = 0; iv < segV; iv++) {
+    for (let iu = 0; iu < segU; iu++) {
+      const a = iv * (segU + 1) + iu;
+      const b = a + 1;
+      const c = a + (segU + 1) + 1;
+      const d = a + (segU + 1);
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+
+  const projMat = new THREE.MeshBasicMaterial({
+    map: projTex,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.92,
+    depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const borderMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.06), borderMat);
-  borderMesh.position.z = -0.004;
-  borderMesh.renderOrder = 6;
-  group.add(borderMesh);
 
-  // Leuchtendes umgekehrtes Display (Rotation z = PI wird im Update gesetzt -> Rot unten, Grün oben!)
-  const imgMat = new THREE.MeshBasicMaterial({
-    map: screenTex,
-    transparent: true,
-    opacity: 0.98,
-    side: THREE.DoubleSide,
-  });
-  const imgMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 1.0), imgMat);
-  imgMesh.renderOrder = 7;
-  group.add(imgMesh);
+  const mesh = new THREE.Mesh(geo, projMat);
+  mesh.renderOrder = 7;
+  group.add(mesh);
 
-  // Leicht Richtung Kamera (+Z) und Linse (-X) ausgerichtet
-  group.rotation.y = -0.58;
+  // Aktualisiert das gekrümmte Projektions-Patch exakt auf der inneren Netzhautkugel (R = 2.065)
+  function updateCurvedPatch(halfHeightY) {
+    const R = R_RETINA_IN - 0.025; // schmiegt sich hauchdünn an die innere Netzhautwand an
+    const maxTheta = Math.asin(THREE.MathUtils.clamp(halfHeightY / R, 0.12, 0.55));
+    // Breitenwinkel in die hintere Netzhautschale hinein (z <= -0.02), gut sichtbar frontal & schräg
+    const phiMin = 0.03;
+    const phiSpan = Math.min(0.62, maxTheta * 1.45);
+    const pos = geo.attributes.position.array;
 
-  return { group, imgMat, borderMat };
+    for (let iv = 0; iv <= segV; iv++) {
+      const v = iv / segV; // 0 = unten (-maxTheta), 1 = oben (+maxTheta)
+      const theta = (v * 2 - 1) * maxTheta;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = iu / segU;
+        const phi = phiMin + u * phiSpan;
+        const idx = (iv * (segU + 1) + iu) * 3;
+        pos[idx] = R * cosT * Math.cos(phi);
+        pos[idx + 1] = R * sinT;
+        pos[idx + 2] = -R * cosT * Math.sin(phi);
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeBoundingSphere();
+  }
+
+  updateCurvedPatch(0.45);
+  return { group, projMat, updateCurvedPatch };
 }
 
 function makeLine(pointCount, color, opacity = 0.85, dashed = false) {
@@ -292,6 +340,7 @@ export function createOpticsSystem() {
 
   const Z_RAY = 0.065;
   const screenTex = createSmartphoneScreenTexture();
+  const retinalProjTex = createRetinalProjectionTexture();
 
   // --- 1. Optische Achse (feine gestrichelte Hilfslinie) ---
   const axisLine = makeLine(2, 0x8fb4d8, 0.28, true);
@@ -302,8 +351,8 @@ export function createOpticsSystem() {
   const smartphone = createSmartphone3D(screenTex);
   root.add(smartphone.group);
 
-  // --- 3. Umgekehrtes, verkleinertes Netzhautbild auf dem Gelben Fleck ---
-  const retinalImage = createRetinalSmartphoneImage(screenTex);
+  // --- 3. Umgekehrte, gekrümmte Lichtprojektion direkt auf der Netzhaut (kausal gekoppelt an Strahlen) ---
+  const retinalImage = createRetinalLightProjection(retinalProjTex);
   root.add(retinalImage.group);
 
   // Streukreis-Indikator (sichtbar bei fixiertem Objekt & unscharfer Abbildung)
@@ -599,19 +648,15 @@ export function createOpticsSystem() {
     focusDotTopSource.position.set(dotXTop, THREE.MathUtils.clamp(imgPtFromTop.y, -1.5, 1.5), Z_RAY + 0.018);
     focusDotBotSource.position.set(dotXBot, THREE.MathUtils.clamp(imgPtFromBot.y, -1.5, 1.5), Z_RAY + 0.018);
 
-    // 3. Umgekehrtes, verkleinertes Smartphone-Netzhautbild exakt zentriert auf dem Gelben Fleck!
+    // 3. Gekrümmte, immaterielle Lichtprojektion direkt auf der Netzhaut (kausal gekoppelt an Strahlengang!)
+    retinalImage.group.visible = state.showRays;
     const magnification = Math.abs(imgPtFromTop.y / ySrcTop);
-    const clampedMag = THREE.MathUtils.clamp(magnification, 0.36, 0.86);
-    const imgHeight = EYE_CONSTANTS.OBJ_HEIGHT * clampedMag;
-    const retXCenter = retinaSurfaceX(imgHeight * 0.46) - 0.11;
+    const clampedMag = THREE.MathUtils.clamp(magnification, 0.38, 0.88);
+    const halfImgH = EYE_CONSTANTS.OBJ_HEIGHT * clampedMag * 0.52;
+    retinalImage.updateCurvedPatch(halfImgH);
 
-    retinalImage.group.position.set(retXCenter, 0, Z_RAY - 0.012);
-    retinalImage.group.rotation.z = Math.PI; // Umgekehrt (Rot unten, Grün-Gelb oben!)
-    retinalImage.group.scale.set(imgHeight, imgHeight, 1);
-
-    const sharpness = telemetry.isSharp ? 1.0 : Math.max(0.28, 1 - Math.abs(defocus) * 0.7);
-    retinalImage.imgMat.opacity = 0.25 + sharpness * 0.73;
-    retinalImage.borderMat.opacity = 0.25 + sharpness * 0.6;
+    const sharpness = telemetry.isSharp ? 1.0 : Math.max(0.24, 1 - Math.abs(defocus) * 0.72);
+    retinalImage.projMat.opacity = 0.22 + sharpness * 0.70;
 
     const blurRadius = Math.abs(topRes.yFirstEnd - topRes.yLastEnd) * 0.5;
     if (!telemetry.isSharp && blurRadius > 0.04 && state.showRays) {

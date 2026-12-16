@@ -460,3 +460,92 @@ export function createSmartphoneScreenTexture() {
   tex.needsUpdate = true;
   return tex;
 }
+
+// Reine Lichtprojektion des Smartphone-Displays für die Netzhaut:
+// Transparenter Hintergrund (kein schwarzer Kasten / kein zweites Handy!), weiche Lichtkanten
+export function createRetinalProjectionTexture() {
+  const w = 512;
+  const h = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Komplett transparent starten -> die ockergelbe Netzhaut scheint durch!
+  ctx.clearRect(0, 0, w, h);
+
+  // Sehr sanfter, auslaufender Lichthof (Beamer-Leuchtfläche ohne harte Kanten)
+  const softField = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, h * 0.48);
+  softField.addColorStop(0.0, 'rgba(255, 252, 240, 0.16)');
+  softField.addColorStop(0.68, 'rgba(180, 225, 255, 0.08)');
+  softField.addColorStop(1.0, 'rgba(180, 225, 255, 0.0)');
+  ctx.fillStyle = softField;
+  ctx.fillRect(0, 0, w, h);
+
+  // OBEN (erscheint kopfüber UNTEN auf der Netzhaut): Leuchtender korallroter Licht-Banner
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 42, 85, 0.85)';
+  ctx.shadowBlur = 28;
+  const bannerGrad = ctx.createLinearGradient(54, 118, w - 54, 300);
+  bannerGrad.addColorStop(0, 'rgba(255, 40, 82, 0.94)');
+  bannerGrad.addColorStop(1, 'rgba(255, 86, 56, 0.90)');
+  roundRectPath(ctx, 54, 118, w - 108, 178, 36);
+  ctx.fillStyle = bannerGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // Helle Licht-Akzente im roten Banner
+  roundRectPath(ctx, 84, 154, 72, 72, 18);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+  ctx.fill();
+  roundRectPath(ctx, 178, 164, 210, 24, 12);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fill();
+  roundRectPath(ctx, 178, 206, 152, 18, 9);
+  ctx.fillStyle = 'rgba(255, 240, 242, 0.72)';
+  ctx.fill();
+
+  // MITTE: Leuchtende weiße Uhrzeit (ohne dunklen Kasten -> klar als kopfüber projiziertes Licht erkennbar!)
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.font = '800 138px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('09:41', w * 0.5, 492);
+  ctx.restore();
+
+  // UNTEN (erscheint kopfüber OBEN auf der Netzhaut): 3 leuchtende farbige App-Lichtfelder
+  const dockColors = [
+    { fill: 'rgba(24, 240, 140, 0.95)', glow: 'rgba(24, 240, 140, 0.85)' },
+    { fill: 'rgba(255, 224, 58, 0.95)', glow: 'rgba(255, 224, 58, 0.85)' },
+    { fill: 'rgba(48, 216, 255, 0.95)', glow: 'rgba(48, 216, 255, 0.85)' },
+  ];
+  const iconW = 114;
+  const iconH = 132;
+  const gap = 22;
+  const startX = (w - (dockColors.length * iconW + (dockColors.length - 1) * gap)) * 0.5;
+
+  dockColors.forEach(({ fill, glow }, i) => {
+    const ix = startX + i * (iconW + gap);
+    const iy = 744;
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 26;
+    roundRectPath(ctx, ix, iy, iconW, iconH, 28);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.restore();
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  if (THREE.sRGBEncoding !== undefined) {
+    tex.encoding = THREE.sRGBEncoding;
+  }
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}

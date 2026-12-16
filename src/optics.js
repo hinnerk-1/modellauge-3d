@@ -1,7 +1,8 @@
-// Physikalisch-didaktische Optik: 3D-Gegenstand, 2-Stufen-Brechung (Hornhaut + Linse),
+// Physikalisch-didaktische Optik: 3D-Smartphone (2026), zweifarbige 2-Stufen-Brechung (Hornhaut + Linse),
 // umgekehrtes Netzhautbild & Sek-II-Zusatzebenen (Brechkraft, Brennpunkte, Chromatische Aberration)
 import THREE from './three.js';
 import { EYE_CONSTANTS } from './state.js';
+import { createSmartphoneScreenTexture } from './textures.js';
 
 const X_CORNEA = EYE_CONSTANTS.CORNEA_X;
 const X_LENS = EYE_CONSTANTS.LENS_X;
@@ -33,7 +34,7 @@ function retinaSurfaceX(y) {
   return Math.sqrt(R_RETINA_IN * R_RETINA_IN - clamped * clamped);
 }
 
-// Gemeinsame Einheits-Zylindergeometrie für gestochen scharfe 3D-Lichtstrahlen (keine 1px-WebGL-Linien!)
+// Gemeinsame Einheits-Zylindergeometrie für gestochen scharfe 3D-Lichtstrahlen
 const UNIT_CYL_GEO = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true);
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const TMP_A = new THREE.Vector3();
@@ -82,31 +83,161 @@ function updateSegmentedBeam(beam, coords) {
   }
 }
 
-// Erzeugt einen 3D-Pfeil (Gegenstand oder Netzhautbild) entlang +Y ab Basis (0,0,0)
-function createArrow3D({ color, emissive, shaftRadius = 0.055, headRadius = 0.145, headRatio = 0.3 }) {
+// Hilfsfunktion: abgerundete 2D-Form für Smartphone-Gehäuse & Display
+function createRoundedRectShape(width, height, radius) {
+  const s = new THREE.Shape();
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const r = Math.min(radius, hw, hh);
+  s.moveTo(-hw + r, -hh);
+  s.lineTo(hw - r, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  s.lineTo(hw, hh - r);
+  s.quadraticCurveTo(hw, hh, hw - r, hh);
+  s.lineTo(-hw + r, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  s.lineTo(-hw, -hh + r);
+  s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  return s;
+}
+
+/**
+ * Erzeugt ein konkretes, modernes 3D-Smartphone (2026) mit Titan-Rahmen,
+ * Triple-Kamera-Modul auf der Rückseite und leuchtendem Mehrfarb-Display (Rot oben, Grün-Gelb unten).
+ */
+function createSmartphone3D(screenTex) {
   const group = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    emissive,
-    emissiveIntensity: 0.48,
-    roughness: 0.32,
-    metalness: 0.08,
+  group.name = 'gegenstand_smartphone';
+
+  const w = 0.64;
+  const h = EYE_CONSTANTS.OBJ_HEIGHT; // 1.28
+  const depth = 0.068;
+
+  // 1. Abgerundeter Titan-Metallrahmen (ExtrudeGeometry)
+  const bodyShape = createRoundedRectShape(w, h, 0.095);
+  const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.012,
+    bevelSegments: 3,
+    curveSegments: 12,
+  });
+  bodyGeo.translate(0, 0, -depth * 0.5);
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xd4dde8,
+    roughness: 0.28,
+    metalness: 0.68,
+  });
+  const bodyMesh = new THREE.Mesh(bodyGeo, frameMat);
+  group.add(bodyMesh);
+
+  // 2. Schwarzer Front-Bezel + strahlendes OLED-Display (+Z Seite)
+  const screenW = w - 0.055;
+  const screenH = h - 0.055;
+  const screenGeo = new THREE.PlaneGeometry(screenW, screenH);
+  const screenMat = new THREE.MeshBasicMaterial({
+    map: screenTex,
+  });
+  const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+  screenMesh.position.z = depth * 0.5 + 0.015;
+  group.add(screenMesh);
+
+  // Seitlicher Power-Button (kleines 3D-Detail)
+  const btnGeo = new THREE.BoxGeometry(0.018, 0.14, 0.022);
+  const btnMesh = new THREE.Mesh(btnGeo, frameMat);
+  btnMesh.position.set(w * 0.5 + 0.014, 0.18, 0);
+  group.add(btnMesh);
+
+  // 3. Rückseite: mattes Glas + Triple-Kamera-Insel oben (bei freiem 3D-Drehen sichtbar!)
+  const backMat = new THREE.MeshStandardMaterial({
+    color: 0x2a3950,
+    roughness: 0.36,
+    metalness: 0.35,
+  });
+  const backPlate = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), backMat);
+  backPlate.position.z = -(depth * 0.5 + 0.014);
+  backPlate.rotation.y = Math.PI;
+  group.add(backPlate);
+
+  const camIslandGeo = new THREE.BoxGeometry(0.24, 0.26, 0.022);
+  const camIslandMat = new THREE.MeshStandardMaterial({
+    color: 0x1b2638,
+    roughness: 0.22,
+    metalness: 0.5,
+  });
+  const camIsland = new THREE.Mesh(camIslandGeo, camIslandMat);
+  camIsland.position.set(0.13, h * 0.5 - 0.21, -(depth * 0.5 + 0.022));
+  group.add(camIsland);
+
+  const lensRingMat = new THREE.MeshStandardMaterial({
+    color: 0x9cb4cf,
+    roughness: 0.18,
+    metalness: 0.85,
+  });
+  const lensGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1628,
+    emissive: 0x10284a,
+    emissiveIntensity: 0.45,
+    roughness: 0.08,
+    metalness: 0.2,
+  });
+  const camOffsets = [
+    [0.08, h * 0.5 - 0.15],
+    [0.08, h * 0.5 - 0.27],
+    [0.19, h * 0.5 - 0.21],
+  ];
+  camOffsets.forEach(([cx, cy]) => {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.02, 16), lensRingMat);
+    ring.rotation.x = Math.PI * 0.5;
+    ring.position.set(cx, cy, -(depth * 0.5 + 0.032));
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.024, 16), lensGlassMat);
+    glass.rotation.x = Math.PI * 0.5;
+    glass.position.set(cx, cy, -(depth * 0.5 + 0.033));
+    group.add(ring, glass);
   });
 
-  const shaftLen = 1 - headRatio;
-  const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 16);
-  shaftGeo.translate(0, shaftLen * 0.5, 0);
-  const shaft = new THREE.Mesh(shaftGeo, mat);
+  // Leicht Richtung Auge (+X) und Betrachter (+Z) eingedreht: Display sofort klar sichtbar!
+  group.rotation.y = 0.66;
 
-  const headGeo = new THREE.ConeGeometry(headRadius, headRatio, 20);
-  headGeo.translate(0, shaftLen + headRatio * 0.5, 0);
-  const head = new THREE.Mesh(headGeo, mat);
+  return { group };
+}
 
-  const footGeo = new THREE.SphereGeometry(shaftRadius * 1.45, 12, 12);
-  const foot = new THREE.Mesh(footGeo, mat);
+/**
+ * Erzeugt die leuchtende, um 180° gedrehte (umgekehrte) Smartphone-Projektion auf der Netzhaut
+ */
+function createRetinalSmartphoneImage(screenTex) {
+  const group = new THREE.Group();
+  group.name = 'netzhautbild_smartphone';
 
-  group.add(shaft, head, foot);
-  return { group, material: mat };
+  // Feiner dunkler Kontrastrahmen hinter der Projektion (hebt das Bild klar von der ockergelben Netzhaut ab)
+  const borderMat = new THREE.MeshBasicMaterial({
+    color: 0x0b1320,
+    transparent: true,
+    opacity: 0.82,
+    side: THREE.DoubleSide,
+  });
+  const borderMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.06), borderMat);
+  borderMesh.position.z = -0.004;
+  borderMesh.renderOrder = 6;
+  group.add(borderMesh);
+
+  // Leuchtendes umgekehrtes Display (Rotation z = PI wird im Update gesetzt -> Rot unten, Grün oben!)
+  const imgMat = new THREE.MeshBasicMaterial({
+    map: screenTex,
+    transparent: true,
+    opacity: 0.98,
+    side: THREE.DoubleSide,
+  });
+  const imgMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 1.0), imgMat);
+  imgMesh.renderOrder = 7;
+  group.add(imgMesh);
+
+  // Leicht Richtung Kamera (+Z) und Linse (-X) ausgerichtet
+  group.rotation.y = -0.58;
+
+  return { group, imgMat, borderMat };
 }
 
 function makeLine(pointCount, color, opacity = 0.85, dashed = false) {
@@ -143,7 +274,7 @@ function setLinePoints(line, coords, isDashed = false) {
   }
 }
 
-function createGlowDot(color, radius = 0.075) {
+function createGlowDot(color, radius = 0.068) {
   const geo = new THREE.SphereGeometry(radius, 18, 18);
   const mat = new THREE.MeshBasicMaterial({
     color,
@@ -159,40 +290,26 @@ export function createOpticsSystem() {
   const root = new THREE.Group();
   root.name = 'OptikSystem';
 
-  const Z_RAY = 0.065; // Knapp vor der Sagittalschnitt-Ebene z=0, kein Z-Fighting
+  const Z_RAY = 0.065;
+  const screenTex = createSmartphoneScreenTexture();
 
   // --- 1. Optische Achse (feine gestrichelte Hilfslinie) ---
-  const axisLine = makeLine(2, 0x7fa2c2, 0.30, true);
+  const axisLine = makeLine(2, 0x8fb4d8, 0.28, true);
   setLinePoints(axisLine, [[-11.2, 0, Z_RAY - 0.015], [4.2, 0, Z_RAY - 0.015]], true);
   root.add(axisLine);
 
-  // --- 2. 3D-Gegenstand (leuchtender 3D-Pfeil vor dem Auge) ---
-  const objectArrow = createArrow3D({
-    color: 0x35e3a4,
-    emissive: 0x13845b,
-    shaftRadius: 0.052,
-    headRadius: 0.145,
-    headRatio: 0.29,
-  });
-  objectArrow.group.name = 'gegenstand';
-  objectArrow.group.scale.set(1, EYE_CONSTANTS.OBJ_HEIGHT, 1);
-  root.add(objectArrow.group);
+  // --- 2. 3D-Gegenstand: Modernes Smartphone (Rot oben, Grün-Gelb unten) ---
+  const smartphone = createSmartphone3D(screenTex);
+  root.add(smartphone.group);
 
-  // --- 3. Umgekehrtes, verkleinertes Netzhautbild (auf der Netzhaut) ---
-  const retinalImage = createArrow3D({
-    color: 0x35e3a4,
-    emissive: 0x20b982,
-    shaftRadius: 0.036,
-    headRadius: 0.10,
-    headRatio: 0.31,
-  });
-  retinalImage.group.name = 'netzhautbild';
+  // --- 3. Umgekehrtes, verkleinertes Netzhautbild auf dem Gelben Fleck ---
+  const retinalImage = createRetinalSmartphoneImage(screenTex);
   root.add(retinalImage.group);
 
-  // Streukreis-Indikator (sichtbar, wenn Objekt fixiert und Fokus neben der Netzhaut liegt)
+  // Streukreis-Indikator (sichtbar bei fixiertem Objekt & unscharfer Abbildung)
   const blurCircleGeo = new THREE.RingGeometry(0.01, 1.0, 28);
   const blurCircleMat = new THREE.MeshBasicMaterial({
-    color: 0x52f2b8,
+    color: 0xff9e66,
     transparent: true,
     opacity: 0.0,
     side: THREE.DoubleSide,
@@ -203,50 +320,60 @@ export function createOpticsSystem() {
   blurCircle.renderOrder = 7;
   root.add(blurCircle);
 
-  // --- 4. Haupt-Strahlenbündel (Sek I & II) als gestochen scharfe 3D-Strahlen ---
+  // --- 4. Zweifarbiges Strahlenbündel (Oben = Korallrot -> landet unten; Unten = Smaragd -> landet oben!) ---
   const rayGroup = new THREE.Group();
   rayGroup.name = 'strahlengang';
   root.add(rayGroup);
 
-  const mainRayDefs = [
-    { relPupil: 0.84, color: 0xffd257, opacity: 0.94, radius: 0.018 },  // oberer Randstrahl (goldgelb)
-    { relPupil: 0.42, color: 0xffe494, opacity: 0.42, radius: 0.010 },  // oberer Füllstrahl
-    { relPupil: 0.0, color: 0x5ef2be, opacity: 0.90, radius: 0.017 },   // Mittelpunktstrahl (mint-türkis)
-    { relPupil: -0.42, color: 0xffe494, opacity: 0.42, radius: 0.010 }, // unterer Füllstrahl
-    { relPupil: -0.84, color: 0xffd257, opacity: 0.94, radius: 0.018 }, // unterer Randstrahl (goldgelb)
+  // Oberes Strahlenbündel (vom roten Benachrichtigungs-Banner oben -> landet UNTEN auf der Netzhaut!)
+  const topRayDefs = [
+    { relPupil: 0.80, color: 0xff5a6e, opacity: 0.92, radius: 0.016 },
+    { relPupil: 0.0, color: 0xff8c6b, opacity: 0.78, radius: 0.014 },
+    { relPupil: -0.80, color: 0xff5a6e, opacity: 0.92, radius: 0.016 },
   ];
 
-  // 4 Segmente pro Strahl: Objekt -> Hornhaut -> Linsenvorderseite -> Linsenrückseite -> Netzhaut
-  const mainRays = mainRayDefs.map((def) => {
+  // Unteres Strahlenbündel (vom grünen App-Dock unten -> landet OBEN auf der Netzhaut!)
+  const botRayDefs = [
+    { relPupil: 0.80, color: 0x38eb9e, opacity: 0.90, radius: 0.016 },
+    { relPupil: 0.0, color: 0x6ff5c8, opacity: 0.76, radius: 0.014 },
+    { relPupil: -0.80, color: 0x38eb9e, opacity: 0.90, radius: 0.016 },
+  ];
+
+  const topRays = topRayDefs.map((def) => {
     const beam = createSegmentedBeam(4, def.radius, def.color, def.opacity);
     rayGroup.add(beam.group);
     return { def, beam };
   });
 
-  // Gestrichelte Fortsetzung hinter der Netzhaut (bei Defokus hinter Netzhaut)
-  const behindRetinaRays = [0, 4].map(() => {
-    const line = makeLine(2, 0xffae42, 0.65, true);
+  const botRays = botRayDefs.map((def) => {
+    const beam = createSegmentedBeam(4, def.radius, def.color, def.opacity);
+    rayGroup.add(beam.group);
+    return { def, beam };
+  });
+
+  // Gestrichelte Fortsetzung hinter der Netzhaut (falls Defokus hinter Netzhaut)
+  const behindRetinaRays = [0, 1].map(() => {
+    const line = makeLine(2, 0xff8066, 0.65, true);
     line.visible = false;
     rayGroup.add(line);
     return line;
   });
 
-  // Aktueller Bildpunkt-Marker (zeigt live, wo die Strahlen sich schneiden)
-  const focusDot = createGlowDot(0x6dffca, 0.068);
-  rayGroup.add(focusDot);
+  // Bildpunkt-Marker für Rot (unten) und Grün (oben) auf der Netzhaut
+  const focusDotTopSource = createGlowDot(0xff526b, 0.062);
+  const focusDotBotSource = createGlowDot(0x38eb9e, 0.062);
+  rayGroup.add(focusDotTopSource, focusDotBotSource);
 
   // --- 5. Sek II Zusatzebene A: Aufteilung der Brechkraft (Hornhaut vs. Linse) ---
   const powerGroup = new THREE.Group();
   powerGroup.name = 'sek2_brechkraft';
   root.add(powerGroup);
 
-  // Gestrichelte Strahlen: "Nur Hornhaut (43 dpt, ohne Linse)" -> bündelt weit hinter der Netzhaut
   const corneaOnlyRays = [
-    makeLine(3, 0x3ec6f7, 0.85, true),
-    makeLine(3, 0x3ec6f7, 0.85, true),
+    makeLine(3, 0x3ec6f7, 0.86, true),
+    makeLine(3, 0x3ec6f7, 0.86, true),
   ];
   corneaOnlyRays.forEach((l) => powerGroup.add(l));
-
   const corneaFocusDot = createGlowDot(0x3ec6f7, 0.072);
   powerGroup.add(corneaFocusDot);
 
@@ -274,26 +401,25 @@ export function createOpticsSystem() {
   const f2Dot = createGlowDot(0xc77dff, 0.092);
   focalGroup.add(f1Dot, f2Dot);
 
-  // --- 7. Sek II Zusatzebene C: Chromatische Aberrationen (Dispersion R / G / B als 3D-Bündel) ---
+  // --- 7. Sek II Zusatzebene C: Chromatische Aberrationen (Dispersion R / G / B) ---
   const chromaticGroup = new THREE.Group();
   chromaticGroup.name = 'sek2_dispersion';
   root.add(chromaticGroup);
 
-  // Normale Dispersion: Blau bricht stärker (Fokus vor Netzhaut), Grün auf Netzhaut, Rot schwächer (dahinter)
   const dispSpecs = [
     { key: 'blue', color: 0x3da2ff, factor: 1.09, zOff: 0.032 },
     { key: 'green', color: 0x45e898, factor: 1.00, zOff: 0.020 },
     { key: 'red', color: 0xff4f5e, factor: 0.92, zOff: 0.008 },
   ];
   const dispBeams = dispSpecs.map((spec) => {
-    const top = createSegmentedBeam(3, 0.013, spec.color, 0.90);
-    const bot = createSegmentedBeam(3, 0.013, spec.color, 0.90);
+    const top = createSegmentedBeam(3, 0.013, spec.color, 0.92);
+    const bot = createSegmentedBeam(3, 0.013, spec.color, 0.92);
     const dot = createGlowDot(spec.color, 0.062);
     chromaticGroup.add(top.group, bot.group, dot);
     return { spec, top, bot, dot };
   });
 
-  // --- Optik-Berechnung & Live-Update ---
+  // --- Telemetrie ---
   const telemetry = {
     corneaDpt: EYE_CONSTANTS.CORNEA_DPT,
     lensDpt: EYE_CONSTANTS.LENS_DPT_FAR,
@@ -308,7 +434,7 @@ export function createOpticsSystem() {
     xCorneaFocus: 3.8,
     yCorneaFocus: -0.25,
     xImg: X_RETINA,
-    yImg: -0.45,
+    yImg: -0.35,
   };
 
   function traceTwoStageRay(xObj, yObj, yCornea, pCornea, pLens) {
@@ -332,14 +458,65 @@ export function createOpticsSystem() {
     };
   }
 
+  function updateBundle(rays, xObj, ySrc, maxRayY, pLens, lensDims, imgPt, isSharp, dimFactor, behindLines) {
+    let yFirstEnd = 0;
+    let yLastEnd = 0;
+
+    rays.forEach(({ def, beam }, idx) => {
+      beam.meshes[0].material.opacity = def.opacity * dimFactor;
+      const yCornea = def.relPupil * maxRayY;
+      const r = traceTwoStageRay(xObj, ySrc, yCornea, P_CORNEA, pLens);
+
+      const xC = corneaSurfaceX(yCornea);
+      const xLF = X_LENS - lensDims.frontT * 0.62;
+      const xLB = X_LENS + lensDims.backT * 0.62;
+      const yLF = yCornea + r.u1 * (xLF - X_CORNEA);
+      const yLB = r.yLens + r.u2 * (xLB - X_LENS);
+
+      const xEnd = isSharp ? retinaSurfaceX(imgPt.y) : X_RETINA;
+      const yEnd = isSharp ? imgPt.y : r.yLens + r.u2 * (xEnd - X_LENS);
+
+      if (idx === 0) yFirstEnd = yEnd;
+      if (idx === rays.length - 1) yLastEnd = yEnd;
+
+      updateSegmentedBeam(beam, [
+        [xObj + 0.10, ySrc, Z_RAY],
+        [xC, yCornea, Z_RAY],
+        [xLF, yLF, Z_RAY],
+        [xLB, yLB, Z_RAY],
+        [xEnd, yEnd, Z_RAY],
+      ]);
+
+      if (behindLines && (idx === 0 || idx === rays.length - 1)) {
+        const bLine = behindLines[idx === 0 ? 0 : 1];
+        if (!isSharp && imgPt.x - X_RETINA > 0.14 && imgPt.x < 5.5) {
+          bLine.visible = true;
+          setLinePoints(
+            bLine,
+            [
+              [xEnd, yEnd, Z_RAY],
+              [imgPt.x, imgPt.y, Z_RAY],
+            ],
+            true
+          );
+        } else {
+          bLine.visible = false;
+        }
+      }
+    });
+
+    return { yFirstEnd, yLastEnd };
+  }
+
   function update(state, lensDims) {
     const acc = state.accommodation;
     const nearness = state.objectNearness;
 
-    // 1. Objektposition & effektive Brechkraft
+    // 1. Smartphone-Position & effektive Brechkraft
     const xObj = THREE.MathUtils.lerp(EYE_CONSTANTS.OBJ_X_FAR, EYE_CONSTANTS.OBJ_X_NEAR, nearness);
-    const yObj = EYE_CONSTANTS.OBJ_HEIGHT;
-    objectArrow.group.position.set(xObj, 0, Z_RAY);
+    const ySrcTop = EYE_CONSTANTS.OBJ_RAY_Y;   // +0.44 (roter Banner oben)
+    const ySrcBot = -EYE_CONSTANTS.OBJ_RAY_Y;  // -0.44 (grün-gelbes Dock unten)
+    smartphone.group.position.set(xObj, 0, Z_RAY);
 
     const gTarget = X_CORNEA - THREE.MathUtils.lerp(EYE_CONSTANTS.OBJ_X_FAR, EYE_CONSTANTS.OBJ_X_NEAR, acc);
     const pLens = exactLensPowerForDistance(gTarget);
@@ -366,93 +543,80 @@ export function createOpticsSystem() {
     focalGroup.visible = state.showRays && isSek2 && state.sek2Layers.focalPoints;
     chromaticGroup.visible = state.showRays && isSek2 && state.sek2Layers.chromaticAberration;
 
-    const maxRayY = Math.min(lensDims.pupilRadius * 0.92, 0.44);
+    const maxRayY = Math.min(lensDims.pupilRadius * 0.90, 0.43);
 
-    // Exakter paraxialer Bildpunkt
-    const rTop = traceTwoStageRay(xObj, yObj, maxRayY * 0.84, P_CORNEA, pLens);
-    const rBot = traceTwoStageRay(xObj, yObj, -maxRayY * 0.84, P_CORNEA, pLens);
-    const imgPt = intersectAfterLens(rTop, rBot);
-    telemetry.xImg = imgPt.x;
-    telemetry.yImg = imgPt.y;
+    // Exakte Bildpunkte für Oberkante (rot -> unten) & Unterkante (grün -> oben)
+    const rTopA = traceTwoStageRay(xObj, ySrcTop, maxRayY * 0.80, P_CORNEA, pLens);
+    const rTopB = traceTwoStageRay(xObj, ySrcTop, -maxRayY * 0.80, P_CORNEA, pLens);
+    const imgPtFromTop = intersectAfterLens(rTopA, rTopB);
 
-    // Paraxiale Fokusabweichung relativ zur Netzhautebene X_RETINA (vermeidet falsche Unschärfe durch Bildfeldwölbung)
-    const defocus = imgPt.x - X_RETINA;
+    const rBotA = traceTwoStageRay(xObj, ySrcBot, maxRayY * 0.80, P_CORNEA, pLens);
+    const rBotB = traceTwoStageRay(xObj, ySrcBot, -maxRayY * 0.80, P_CORNEA, pLens);
+    const imgPtFromBot = intersectAfterLens(rBotA, rBotB);
+
+    telemetry.xImg = imgPtFromTop.x;
+    telemetry.yImg = imgPtFromTop.y;
+
+    const defocus = imgPtFromTop.x - X_RETINA;
     telemetry.defocusSigned = defocus;
     telemetry.isSharp = Math.abs(defocus) < 0.12;
 
-    // 2. Hauptstrahlen aktualisieren (gekrümmte Netzhaut als Endfläche, bei scharfem Fokus bis X_RETINA)
-    let yTopAtRetina = 0;
-    let yBotAtRetina = 0;
+    const mainDim = chromaticGroup.visible ? 0.28 : 1.0;
 
-    // Wenn Dispersion aktiv ist, die Hauptstrahlen dezent abschwächen, damit RGB-Dispersion glasklar hervortritt
-    const mainDim = chromaticGroup.visible ? 0.35 : 1.0;
+    // 2. Beide Strahlenbündel aktualisieren (Rot von oben -> unten; Grün von unten -> oben)
+    const topRes = updateBundle(
+      topRays,
+      xObj,
+      ySrcTop,
+      maxRayY,
+      pLens,
+      lensDims,
+      imgPtFromTop,
+      telemetry.isSharp,
+      mainDim,
+      behindRetinaRays
+    );
+    updateBundle(
+      botRays,
+      xObj,
+      ySrcBot,
+      maxRayY,
+      pLens,
+      lensDims,
+      imgPtFromBot,
+      telemetry.isSharp,
+      mainDim,
+      null
+    );
 
-    mainRays.forEach(({ def, beam }, idx) => {
-      beam.meshes[0].material.opacity = def.opacity * mainDim;
-      const yCornea = def.relPupil * maxRayY;
-      const r = traceTwoStageRay(xObj, yObj, yCornea, P_CORNEA, pLens);
+    // Fokus-Marker für Rot (unten) & Grün (oben)
+    const dotXTop = telemetry.isSharp
+      ? retinaSurfaceX(imgPtFromTop.y)
+      : THREE.MathUtils.clamp(imgPtFromTop.x, -0.4, 4.6);
+    const dotXBot = telemetry.isSharp
+      ? retinaSurfaceX(imgPtFromBot.y)
+      : THREE.MathUtils.clamp(imgPtFromBot.x, -0.4, 4.6);
+    focusDotTopSource.position.set(dotXTop, THREE.MathUtils.clamp(imgPtFromTop.y, -1.5, 1.5), Z_RAY + 0.018);
+    focusDotBotSource.position.set(dotXBot, THREE.MathUtils.clamp(imgPtFromBot.y, -1.5, 1.5), Z_RAY + 0.018);
 
-      const xC = corneaSurfaceX(yCornea);
-      const xLF = X_LENS - lensDims.frontT * 0.62;
-      const xLB = X_LENS + lensDims.backT * 0.62;
-      const yLF = yCornea + r.u1 * (xLF - X_CORNEA);
-      const yLB = r.yLens + r.u2 * (xLB - X_LENS);
+    // 3. Umgekehrtes, verkleinertes Smartphone-Netzhautbild exakt zentriert auf dem Gelben Fleck!
+    const magnification = Math.abs(imgPtFromTop.y / ySrcTop);
+    const clampedMag = THREE.MathUtils.clamp(magnification, 0.36, 0.86);
+    const imgHeight = EYE_CONSTANTS.OBJ_HEIGHT * clampedMag;
+    const retXCenter = retinaSurfaceX(imgHeight * 0.46) - 0.11;
 
-      // Endpunkt sauber auf der Netzhautebene bzw. gekrümmten Innenwand
-      const xEnd = telemetry.isSharp ? retinaSurfaceX(imgPt.y) : X_RETINA;
-      const yEnd = telemetry.isSharp ? imgPt.y : r.yLens + r.u2 * (xEnd - X_LENS);
+    retinalImage.group.position.set(retXCenter, 0, Z_RAY - 0.012);
+    retinalImage.group.rotation.z = Math.PI; // Umgekehrt (Rot unten, Grün-Gelb oben!)
+    retinalImage.group.scale.set(imgHeight, imgHeight, 1);
 
-      if (idx === 0) yTopAtRetina = yEnd;
-      if (idx === 4) yBotAtRetina = yEnd;
+    const sharpness = telemetry.isSharp ? 1.0 : Math.max(0.28, 1 - Math.abs(defocus) * 0.7);
+    retinalImage.imgMat.opacity = 0.25 + sharpness * 0.73;
+    retinalImage.borderMat.opacity = 0.25 + sharpness * 0.6;
 
-      updateSegmentedBeam(beam, [
-        [xObj, yObj, Z_RAY],
-        [xC, yCornea, Z_RAY],
-        [xLF, yLF, Z_RAY],
-        [xLB, yLB, Z_RAY],
-        [xEnd, yEnd, Z_RAY],
-      ]);
-
-      // Falls Fokus hinter der Netzhaut liegt, gestrichelte Verlängerung zum Schnittpunkt
-      if (idx === 0 || idx === 4) {
-        const bLine = behindRetinaRays[idx === 0 ? 0 : 1];
-        if (defocus > 0.14 && imgPt.x < 5.5) {
-          bLine.visible = true;
-          setLinePoints(
-            bLine,
-            [
-              [xEnd, yEnd, Z_RAY],
-              [imgPt.x, imgPt.y, Z_RAY],
-            ],
-            true
-          );
-        } else {
-          bLine.visible = false;
-        }
-      }
-    });
-
-    // Bildpunkt-Marker
-    const dotX = telemetry.isSharp ? retinaSurfaceX(imgPt.y) : THREE.MathUtils.clamp(imgPt.x, -0.4, 4.6);
-    focusDot.position.set(dotX, THREE.MathUtils.clamp(imgPt.y, -1.6, 1.6), Z_RAY + 0.015);
-    focusDot.material.color.setHex(telemetry.isSharp ? 0x6dffca : 0xffaa44);
-
-    // 3. Umgekehrtes, verkleinertes Netzhautbild auf der Netzhaut
-    const clampedImgH = THREE.MathUtils.clamp(Math.abs(imgPt.y), 0.25, 1.15);
-    const retXCenter = retinaSurfaceX(clampedImgH * 0.72) - 0.04;
-    retinalImage.group.position.set(retXCenter, 0, Z_RAY - 0.015);
-    retinalImage.group.rotation.z = Math.PI; // Umgekehrt (Spitze nach unten!)
-    retinalImage.group.scale.set(1, clampedImgH, 1);
-
-    const sharpness = telemetry.isSharp ? 1.0 : Math.max(0.24, 1 - Math.abs(defocus) * 0.72);
-    retinalImage.material.transparent = true;
-    retinalImage.material.opacity = sharpness;
-    retinalImage.material.emissiveIntensity = 0.28 + sharpness * 0.52;
-
-    const blurRadius = Math.abs(yTopAtRetina - yBotAtRetina) * 0.5;
+    const blurRadius = Math.abs(topRes.yFirstEnd - topRes.yLastEnd) * 0.5;
     if (!telemetry.isSharp && blurRadius > 0.04 && state.showRays) {
       blurCircle.visible = true;
-      const yMid = (yTopAtRetina + yBotAtRetina) * 0.5;
+      const yMid = (topRes.yFirstEnd + topRes.yLastEnd) * 0.5;
       blurCircle.position.set(retinaSurfaceX(yMid) - 0.03, yMid, Z_RAY - 0.02);
       blurCircle.scale.setScalar(Math.min(0.65, blurRadius));
       blurCircleMat.opacity = Math.min(0.48, blurRadius * 0.9);
@@ -460,17 +624,12 @@ export function createOpticsSystem() {
       blurCircle.visible = false;
     }
 
-    // 4. Sek II: Aufteilung der Brechkraft (Hornhaut allein ohne Linse -> Fokus weit hinter Auge!)
+    // 4. Sek II: Aufteilung der Brechkraft (Hornhaut allein ohne Linse -> Fokus weit hinter Auge)
     if (powerGroup.visible) {
-      // Parallele Referenzstrahlen zeigen die reine Hornhaut-Brennweite (x = X_CORNEA + 1/P_CORNEA ≈ +2.76 -> gestreckt bis +3.45 sichtbar)
       const yC = 0.36;
-      const u1Top = -P_CORNEA * yC;
-      const u1Bot = P_CORNEA * yC;
-      // Reine Hornhaut-Brennweite liegt deutlich hinter der Netzhaut bei x ≈ +2.76 (und für nahe Objekte noch weiter hinten!)
-      const rOnlyTop = traceTwoStageRay(xObj, yObj, yC, P_CORNEA, 0);
-      const rOnlyBot = traceTwoStageRay(xObj, yObj, -yC, P_CORNEA, 0);
+      const rOnlyTop = traceTwoStageRay(xObj, ySrcTop, yC, P_CORNEA, 0);
+      const rOnlyBot = traceTwoStageRay(xObj, ySrcTop, -yC, P_CORNEA, 0);
       const cFocus = intersectAfterLens(rOnlyTop, rOnlyBot);
-      // Gut sichtbar hinter der Lederhaut (x zwischen 3.1 und 4.7)
       const clampedCFX = THREE.MathUtils.clamp(cFocus.x, 3.1, 4.7);
       const yTopEnd = rOnlyTop.yLens + rOnlyTop.u2 * (clampedCFX - X_LENS);
       const yBotEnd = rOnlyBot.yLens + rOnlyBot.u2 * (clampedCFX - X_LENS);
@@ -498,9 +657,6 @@ export function createOpticsSystem() {
         true
       );
       corneaFocusDot.position.set(clampedCFX, yMidEnd, Z_RAY + 0.025);
-      // Vermeide unused var lint
-      void u1Top;
-      void u1Bot;
     }
 
     // 5. Sek II: Reelle & virtuelle Brennpunkte (F1, F2) + Hauptebene H'
@@ -572,14 +728,14 @@ export function createOpticsSystem() {
       f2Dot.position.set(xF2, 0, Z_RAY + 0.025);
     }
 
-    // 6. Sek II: Chromatische Aberrationen (Dispersion Blau/Grün/Rot als klare 3D-Strahlen)
+    // 6. Sek II: Chromatische Aberrationen (Dispersion Blau/Grün/Rot)
     if (chromaticGroup.visible) {
       const yDisp = maxRayY * 0.80;
       dispBeams.forEach(({ spec, top, bot, dot }) => {
         const pc = P_CORNEA * spec.factor;
         const pl = pLens * spec.factor;
-        const rT = traceTwoStageRay(xObj, yObj, yDisp, pc, pl);
-        const rB = traceTwoStageRay(xObj, yObj, -yDisp, pc, pl);
+        const rT = traceTwoStageRay(xObj, ySrcTop, yDisp, pc, pl);
+        const rB = traceTwoStageRay(xObj, ySrcTop, -yDisp, pc, pl);
         const pt = intersectAfterLens(rT, rB);
 
         const xStop = Math.max(pt.x, X_RETINA);
@@ -607,7 +763,7 @@ export function createOpticsSystem() {
 
   return {
     root,
-    objectArrowGroup: objectArrow.group,
+    objectGroup: smartphone.group,
     telemetry,
     update,
   };

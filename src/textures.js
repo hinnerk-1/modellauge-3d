@@ -266,3 +266,197 @@ export function createIrisTexture() {
 
   return toTexture(canvas, { srgb: true, repeatX: 1, repeatY: 2 });
 }
+
+// Hilfsfunktion für abgerundete Rechtecke auf 2D-Canvas
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+// Smartphone-Display (2026): starker Oben-Unten-Farbkontrast für sofort erkennbare Bildumkehrung
+// Oben: knalliges Korall-/Signalrot (Benachrichtigung + Dynamic Island)
+// Unten: leuchtendes Grün-Gelb-Cyan App-Dock
+export function createSmartphoneScreenTexture() {
+  const w = 512;
+  const h = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Tiefdunkles, edles OLED-Wallpaper mit subtilem Farbverlauf
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0.0, '#18142c');
+  bg.addColorStop(0.45, '#121d38');
+  bg.addColorStop(1.0, '#0c2432');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Dezente farbige Wallpaper-Auren (oben warm-rot, unten kühl-smaragd)
+  const topGlow = ctx.createRadialGradient(w * 0.5, h * 0.18, 20, w * 0.5, h * 0.18, 260);
+  topGlow.addColorStop(0, 'rgba(255, 52, 92, 0.36)');
+  topGlow.addColorStop(1, 'rgba(255, 52, 92, 0)');
+  ctx.fillStyle = topGlow;
+  ctx.fillRect(0, 0, w, h * 0.55);
+
+  const botGlow = ctx.createRadialGradient(w * 0.5, h * 0.84, 20, w * 0.5, h * 0.84, 260);
+  botGlow.addColorStop(0, 'rgba(34, 238, 152, 0.32)');
+  botGlow.addColorStop(1, 'rgba(34, 238, 152, 0)');
+  ctx.fillStyle = botGlow;
+  ctx.fillRect(0, h * 0.45, w, h * 0.55);
+
+  // Statusleiste & Dynamic Island ganz oben
+  roundRectPath(ctx, w * 0.33, 28, w * 0.34, 34, 17);
+  ctx.fillStyle = '#05070c';
+  ctx.fill();
+  // Kleine Frontkamera-Linse in der Dynamic Island
+  ctx.beginPath();
+  ctx.arc(w * 0.61, 45, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#1b385c';
+  ctx.fill();
+
+  // Akku- & Netz-Indikator oben rechts
+  roundRectPath(ctx, w - 76, 36, 42, 18, 5);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  roundRectPath(ctx, w - 72, 40, 30, 10, 2);
+  ctx.fillStyle = '#4ef2a8';
+  ctx.fill();
+
+  // OBEN (Signal-Farbzone): Knallroter Benachrichtigungs-Banner (sofort erkennbar auf Netzhaut!)
+  const bannerGrad = ctx.createLinearGradient(36, 92, w - 36, 285);
+  bannerGrad.addColorStop(0, '#ff2a55');
+  bannerGrad.addColorStop(1, '#ff5938');
+  roundRectPath(ctx, 34, 92, w - 68, 198, 34);
+  ctx.fillStyle = bannerGrad;
+  ctx.fill();
+
+  // Weißer Glanzrand am Banner
+  roundRectPath(ctx, 34, 92, w - 68, 198, 34);
+  ctx.strokeStyle = 'rgba(255, 220, 225, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Weißes Nachrichten-Icon links im roten Banner
+  roundRectPath(ctx, 64, 134, 88, 88, 22);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  // Roter Chat-Punkt / Sprechblase
+  ctx.beginPath();
+  ctx.arc(108, 178, 24, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff2a55';
+  ctx.fill();
+  // Text-Balken im roten Banner
+  roundRectPath(ctx, 176, 144, 240, 28, 14);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  roundRectPath(ctx, 176, 192, 184, 22, 11);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.fill();
+  // Kleines rotes Badge-Dreieck/Pfeil nach oben im Banner
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = '700 32px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('NEUE NACHRICHT', w * 0.5, 266);
+
+  // MITTE: Große, klare Digitaluhr (eindeutige Ziffernorientierung!)
+  ctx.fillStyle = '#f4f8ff';
+  ctx.font = '700 132px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('09:41', w * 0.5, 455);
+
+  ctx.fillStyle = '#9ec4eb';
+  ctx.font = '600 36px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText('MI, 16. DEZ', w * 0.5, 548);
+
+  // Dezentes Widget in der unteren Mitte (Musik-/Chat-Karte)
+  roundRectPath(ctx, 42, 608, w - 84, 114, 28);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+  ctx.fill();
+  roundRectPath(ctx, 68, 632, 66, 66, 16);
+  ctx.fillStyle = '#47a8ff';
+  ctx.fill();
+  roundRectPath(ctx, 156, 642, 210, 20, 10);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.fill();
+  roundRectPath(ctx, 156, 676, 148, 16, 8);
+  ctx.fillStyle = 'rgba(160, 210, 255, 0.55)';
+  ctx.fill();
+
+  // UNTEN (Kontrast-Farbzone): Knalliges grün-gelb-cyan App-Dock!
+  roundRectPath(ctx, 28, 762, w - 56, 198, 44);
+  ctx.fillStyle = 'rgba(16, 46, 52, 0.88)';
+  ctx.fill();
+  roundRectPath(ctx, 28, 762, w - 56, 198, 44);
+  ctx.strokeStyle = 'rgba(84, 245, 178, 0.65)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // 3 kräftige App-Icons im Dock: Smaragdgrün, Sonnengelb, Leucht-Cyan
+  const dockColors = ['#18e685', '#ffd836', '#28d2ff'];
+  const iconW = 122;
+  const iconH = 138;
+  const gap = 22;
+  const startX = (w - (dockColors.length * iconW + (dockColors.length - 1) * gap)) * 0.5;
+
+  dockColors.forEach((col, i) => {
+    const ix = startX + i * (iconW + gap);
+    const iy = 792;
+    roundRectPath(ctx, ix, iy, iconW, iconH, 28);
+    ctx.fillStyle = col;
+    ctx.fill();
+
+    // Einfaches weißes Symbol je App
+    ctx.fillStyle = 'rgba(8, 22, 30, 0.72)';
+    const cx = ix + iconW * 0.5;
+    const cy = iy + iconH * 0.5;
+    if (i === 0) {
+      // Chat-Blase
+      ctx.beginPath();
+      ctx.arc(cx, cy - 4, 30, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (i === 1) {
+      // Blitz / Stern
+      ctx.beginPath();
+      ctx.moveTo(cx + 6, cy - 34);
+      ctx.lineTo(cx - 22, cy + 4);
+      ctx.lineTo(cx + 2, cy + 4);
+      ctx.lineTo(cx - 8, cy + 34);
+      ctx.lineTo(cx + 22, cy - 4);
+      ctx.lineTo(cx - 2, cy - 4);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Play-Dreieck
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, cy - 26);
+      ctx.lineTo(cx + 26, cy);
+      ctx.lineTo(cx - 16, cy + 26);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+
+  // Home-Indicator ganz unten
+  roundRectPath(ctx, w * 0.31, 986, w * 0.38, 12, 6);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  if (THREE.sRGBEncoding !== undefined) {
+    tex.encoding = THREE.sRGBEncoding;
+  }
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}

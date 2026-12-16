@@ -6,8 +6,9 @@ export const EYE_CONSTANTS = {
   LENS_X: -1.35,
   RETINA_X: 2.09,
   OBJ_X_FAR: -9.2,
-  OBJ_X_NEAR: -5.4,
-  OBJ_HEIGHT: 0.88,
+  OBJ_X_NEAR: -5.75,
+  OBJ_HEIGHT: 1.28,
+  OBJ_RAY_Y: 0.44,
   // Physiologische Brechkräfte (KC Niedersachsen)
   CORNEA_DPT: 43.0,
   LENS_DPT_FAR: 16.0,

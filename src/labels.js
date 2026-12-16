@@ -80,8 +80,8 @@ export const ANATOMY_ITEMS = [
     name: 'Gelber Fleck',
     sub: 'Fovea centralis',
     mode: 'sek1',
-    anchor: [2.09, 0.04, 0.03],
-    offset: [34, -8],
+    anchor: [2.26, 0.02, 0.04],
+    offset: [22, -8],
     info: 'Stelle des schärfsten Sehens direkt auf der optischen Achse mit extrem hoher Dichte an Farbsinneszellen (Zapfen).',
   },
   {

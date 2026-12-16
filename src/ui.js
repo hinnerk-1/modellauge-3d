@@ -1,11 +1,25 @@
-// Minimalistische Stellarium/Sonnenverlauf-Steuerung (<= 15 % Bildschirmfläche, Dark Mode)
+// Minimalistische Stellarium/Sonnenverlauf-Steuerung (<= 15 % Bildschirmfläche, mobil- & tablet-optimiert)
+
+const LABEL_MODE_TEXT = {
+  dots: 'Punkte',
+  all: 'Alle',
+  off: 'Aus',
+};
+
+const LABEL_MODE_TITLE = {
+  dots: 'Beschriftungen: Kompakte Punkte (Name bei Hover/Klick) · Klick für alle Labels',
+  all: 'Beschriftungen: Alle sichtbar · Klick zum Ausblenden',
+  off: 'Beschriftungen: Aus · Klick für kompakte Punkte',
+};
 
 export function createUI(store, { onResetCamera, getStructureInfo }) {
   const els = {
     modeBtns: Array.from(document.querySelectorAll('[data-mode]')),
     toolBtns: Array.from(document.querySelectorAll('[data-toggle]')),
+    labelsBtn: document.getElementById('btn-labels'),
+    labelsBtnText: document.getElementById('btn-labels-text'),
     resetBtn: document.getElementById('btn-reset'),
-    sek2Bar: document.getElementById('hud-sek2'),
+    sek2Stack: document.getElementById('hud-sek2-stack'),
     sek2Btns: Array.from(document.querySelectorAll('[data-sek2-layer]')),
     sek2Readout: document.getElementById('sek2-readout'),
     slider: document.getElementById('acc-slider'),
@@ -19,29 +33,41 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
     infoClose: document.getElementById('info-close'),
   };
 
-  // Sek I / Sek II Switch
+  // Sek I / Sek II Switch (zuverlässig auf Touch & Maus)
   els.modeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       store.setMode(btn.dataset.mode);
     });
   });
 
   // Stellarium-Rand-Werkzeuge
   els.toolBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       store.toggleFlag(btn.dataset.toggle);
     });
   });
 
+  // 3-Wege-Umschalter für Beschriftungen: Punkte -> Alle -> Aus
+  if (els.labelsBtn) {
+    els.labelsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      store.cycleLabelMode();
+    });
+  }
+
   if (els.resetBtn) {
-    els.resetBtn.addEventListener('click', () => {
+    els.resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       onResetCamera();
     });
   }
 
   // Sek II Zusatzebenen
   els.sek2Btns.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       store.toggleSek2Layer(btn.dataset.sek2Layer);
     });
   });
@@ -56,14 +82,16 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
 
   // Auto-Fokus / Gegenstand fixieren
   if (els.autoFocusBtn) {
-    els.autoFocusBtn.addEventListener('click', () => {
+    els.autoFocusBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       store.setAutoFocus(!store.state.autoFocus);
     });
   }
 
   // Info-Karte schließen
   if (els.infoClose) {
-    els.infoClose.addEventListener('click', () => {
+    els.infoClose.addEventListener('click', (e) => {
+      e.stopPropagation();
       store.setSelectedStructure(null);
     });
   }
@@ -78,6 +106,8 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
       store.setMode('sek1');
     } else if (e.key === '2') {
       store.setMode('sek2');
+    } else if (e.key === 'l' || e.key === 'L') {
+      store.cycleLabelMode();
     } else if (e.key === 'r' || e.key === 'R') {
       onResetCamera();
     } else if (e.key === 'Escape') {
@@ -101,10 +131,22 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
       btn.setAttribute('aria-pressed', String(active));
     });
 
+    // 3-Wege-Labels-Button
+    if (els.labelsBtn) {
+      const lm = state.labelMode;
+      els.labelsBtn.classList.toggle('is-active', lm !== 'off');
+      els.labelsBtn.dataset.labelMode = lm;
+      els.labelsBtn.setAttribute('aria-pressed', String(lm !== 'off'));
+      els.labelsBtn.title = LABEL_MODE_TITLE[lm] || '';
+      if (els.labelsBtnText) {
+        els.labelsBtnText.textContent = LABEL_MODE_TEXT[lm] || 'Labels';
+      }
+    }
+
     // Sek-II-Leiste
     const isSek2 = state.mode === 'sek2';
-    if (els.sek2Bar) {
-      els.sek2Bar.hidden = !isSek2;
+    if (els.sek2Stack) {
+      els.sek2Stack.hidden = !isSek2;
     }
     els.sek2Btns.forEach((btn) => {
       const key = btn.dataset.sek2Layer;
@@ -153,19 +195,17 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
   }
 
   function updateTelemetry(state, telemetry) {
-    // Slider-Füllung (CSS Custom Property)
     if (els.slider) {
       const pct = (state.accommodation * 100).toFixed(1);
       els.slider.style.setProperty('--val', `${pct}%`);
     }
 
-    // Kompakte Statuszeile im Sonnenverlauf-Regler
     if (els.sliderStatus) {
       const lensShape =
         state.accommodation < 0.35
           ? 'Linse flach'
           : state.accommodation > 0.65
-          ? 'Linse stark gewölbt'
+          ? 'Linse gewölbt'
           : 'Linse mittel';
       const dptStr = telemetry.totalDpt.toFixed(1).replace('.', ',');
 
@@ -187,7 +227,6 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
         `<span class="${focusClass}">${focusText}</span>`;
     }
 
-    // Sek II Brechkraft-Readout
     if (els.sek2Readout) {
       const showPower = state.mode === 'sek2' && state.sek2Layers.refractivePower;
       els.sek2Readout.hidden = !showPower;

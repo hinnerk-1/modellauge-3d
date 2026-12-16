@@ -30,7 +30,8 @@ export function createStore() {
 
     // Sichtbarkeitsebenen
     showRays: true,
-    showLabels: true,
+    // 'dots' (Standard: dezente Punkte, Name bei Hover/Klick), 'all' (alle Labels), 'off' (aus)
+    labelMode: 'dots',
     showVitreous: true,
 
     // Sek II Zusatzebenen
@@ -100,6 +101,19 @@ export function createStore() {
     notify('mode');
   }
 
+  function cycleLabelMode() {
+    const order = ['dots', 'all', 'off'];
+    const idx = order.indexOf(state.labelMode);
+    state.labelMode = order[(idx + 1) % order.length];
+    notify('labelMode');
+  }
+
+  function setLabelMode(mode) {
+    if (mode !== 'dots' && mode !== 'all' && mode !== 'off') return;
+    state.labelMode = mode;
+    notify('labelMode');
+  }
+
   function toggleFlag(key) {
     if (key in state && typeof state[key] === 'boolean') {
       state[key] = !state[key];
@@ -133,6 +147,8 @@ export function createStore() {
     setAutoFocus,
     setObjectNearness,
     setMode,
+    cycleLabelMode,
+    setLabelMode,
     toggleFlag,
     toggleSek2Layer,
     setSelectedStructure,

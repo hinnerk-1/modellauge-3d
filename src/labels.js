@@ -113,6 +113,7 @@ export function createLabelSystem(overlayEl, store) {
     btn.type = 'button';
     btn.className = `eye-pin${item.interactive ? ' eye-pin--interactive' : ''}`;
     btn.dataset.id = item.id;
+    btn.setAttribute('aria-label', `${item.name} (${item.sub})`);
     btn.innerHTML = `<span class="eye-pin__dot"></span><span class="eye-pin__label">${item.name}</span>`;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -144,12 +145,13 @@ export function createLabelSystem(overlayEl, store) {
   }
 
   function update(camera, width, height, state, telemetry) {
-    const showLabels = state.showLabels;
+    const labelMode = state.labelMode; // 'dots' | 'all' | 'off'
     const isSek2 = state.mode === 'sek2';
+    const isDotsOnly = labelMode === 'dots';
 
     // Anatomie-Pins
     for (const { item, el } of pins.values()) {
-      if (!showLabels) {
+      if (labelMode === 'off') {
         el.style.display = 'none';
         continue;
       }
@@ -165,11 +167,22 @@ export function createLabelSystem(overlayEl, store) {
         el.style.display = 'none';
         continue;
       }
+      const isSelected = state.selectedStructureId === item.id;
+      const isHovered = item.id === 'linse' && state.lensHovered;
+      const compactDot = isDotsOnly && !isSelected && !isHovered;
+
+      // Im kompakten Punkt-Modus liegt der Punkt exakt auf dem Anatomie-Anker; aufgeklappte Pills bleiben sicher im Viewport
+      const rawX = sx + (compactDot ? 0 : item.offset[0]);
+      const rawY = sy + (compactDot ? 0 : item.offset[1]);
+      const px = compactDot ? rawX : Math.max(14, Math.min(width - 118, rawX));
+      const py = compactDot ? rawY : Math.max(56, Math.min(height - 96, rawY));
+
       el.style.display = 'flex';
-      el.style.transform = `translate3d(${(sx + item.offset[0]).toFixed(1)}px, ${(sy + item.offset[1]).toFixed(1)}px, 0)`;
-      el.classList.toggle('is-selected', state.selectedStructureId === item.id);
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      el.classList.toggle('is-compact', compactDot);
+      el.classList.toggle('is-selected', isSelected);
       if (item.id === 'linse') {
-        el.classList.toggle('is-hovered', state.lensHovered);
+        el.classList.toggle('is-hovered', isHovered);
       }
     }
 

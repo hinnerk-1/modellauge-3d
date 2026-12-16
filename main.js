@@ -6,8 +6,38 @@ import { createOpticsSystem } from './src/optics.js';
 import { createLabelSystem } from './src/labels.js';
 import { createUI } from './src/ui.js';
 
+const stageEl = document.getElementById('stage');
 const canvas = document.getElementById('webgl');
 const labelOverlay = document.getElementById('label-overlay');
+
+function getViewportSize() {
+  const vv = window.visualViewport;
+  const w = Math.max(1, Math.round(stageEl?.clientWidth || (vv ? vv.width : window.innerWidth)));
+  const h = Math.max(1, Math.round(stageEl?.clientHeight || (vv ? vv.height : window.innerHeight)));
+  return { w, h };
+}
+
+// Responsive Standard-Kameraperspektive:
+// - Querformat/Desktop: Auge + gesamter Strahlengang inkl. Gegenstand harmonisch im Blick
+// - Hochformat/Mobil: Auge selbst groß und exakt mittig im freien Sichtfeld
+function computeDefaultView(w, h) {
+  const aspect = w / h;
+  const halfFovTan = Math.tan(THREE.MathUtils.degToRad(36 * 0.5));
+  if (aspect < 1.0) {
+    // Mobil / Hochformat: Augapfel zentriert (Hornhaut -2.72 bis Sehnerv +3.1)
+    const dist = THREE.MathUtils.clamp(3.35 / (halfFovTan * aspect), 11.5, 25.0);
+    return {
+      pos: new THREE.Vector3(-0.15, 0.28, dist),
+      target: new THREE.Vector3(-0.15, -0.08, 0.0),
+    };
+  }
+  // Desktop / Tablet Querformat
+  const dist = THREE.MathUtils.clamp(6.85 / (halfFovTan * aspect), 13.6, 19.0);
+  return {
+    pos: new THREE.Vector3(-2.55, 0.35, dist),
+    target: new THREE.Vector3(-2.55, 0.02, 0.0),
+  };
+}
 
 // --- 1. Renderer (Tablet-optimiert, klares ToneMapping) ---
 const renderer = new THREE.WebGLRenderer({
@@ -16,34 +46,34 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
   powerPreference: 'high-performance',
 });
+const initSize = getViewportSize();
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initSize.w, initSize.h);
 if (THREE.sRGBEncoding !== undefined) {
   renderer.outputEncoding = THREE.sRGBEncoding;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.94;
+renderer.toneMappingExposure = 0.96;
 
-// --- 2. Szene & Kamera (optimale Sagittal-Perspektive inkl. 3D-Gegenstand bei Fernsicht) ---
+// --- 2. Szene & Kamera (responsive Sagittal-Perspektive) ---
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(
-  36,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  100
-);
-const DEFAULT_CAM_POS = new THREE.Vector3(-2.65, 0.35, 15.6);
-const DEFAULT_CAM_TARGET = new THREE.Vector3(-2.65, 0.02, 0.0);
-camera.position.copy(DEFAULT_CAM_POS);
+const camera = new THREE.PerspectiveCamera(36, initSize.w / initSize.h, 0.1, 140);
+let defaultView = computeDefaultView(initSize.w, initSize.h);
+camera.position.copy(defaultView.pos);
 
 const controls = new OrbitControls(camera, canvas);
-controls.target.copy(DEFAULT_CAM_TARGET);
+controls.target.copy(defaultView.target);
 controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 4.2;
-controls.maxDistance = 28;
+controls.dampingFactor = 0.075;
+controls.enableZoom = true;
+controls.zoomSpeed = 1.4;
+controls.minDistance = 2.0;
+controls.maxDistance = 44.0;
 controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.panSpeed = 0.95;
+controls.rotateSpeed = 0.85;
 controls.update();
 
 // --- 3. Ausgewogene 3-Punkt-Studio-Beleuchtung für PBR-Materialien ---
@@ -76,10 +106,14 @@ const labels = createLabelSystem(labelOverlay, store);
 
 let cameraResetAnim = null;
 function resetCamera() {
+  const { w, h } = getViewportSize();
+  defaultView = computeDefaultView(w, h);
   cameraResetAnim = {
     t: 0,
     startPos: camera.position.clone(),
     startTarget: controls.target.clone(),
+    endPos: defaultView.pos.clone(),
+    endTarget: defaultView.target.clone(),
   };
 }
 
@@ -172,15 +206,39 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 
-// --- 6. Resize-Handling ---
+// --- 6. Resize- & Orientierungs-Handling (inkl. mobile visualViewport-Adressleiste) ---
+let lastIsPortrait = initSize.w < initSize.h;
+
+function syncViewportInsets() {
+  if (!window.visualViewport) return;
+  const vv = window.visualViewport;
+  const obscuredBottom = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+  document.documentElement.style.setProperty('--vv-bottom', `${Math.round(obscuredBottom)}px`);
+}
+syncViewportInsets();
+
 function handleResize() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  syncViewportInsets();
+  const { w, h } = getViewportSize();
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+
+  // Bei Orientierungswechsel (Hoch- <-> Querformat) automatisch sauber neu zentrieren
+  const isPortrait = w < h;
+  defaultView = computeDefaultView(w, h);
+  if (isPortrait !== lastIsPortrait) {
+    lastIsPortrait = isPortrait;
+    camera.position.copy(defaultView.pos);
+    controls.target.copy(defaultView.target);
+    controls.update();
+  }
 }
 window.addEventListener('resize', handleResize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleResize);
+  window.visualViewport.addEventListener('scroll', syncViewportInsets);
+}
 
 // --- 7. Haupt-Animationsschleife ---
 const clock = new THREE.Clock();
@@ -202,8 +260,8 @@ function animate() {
   if (cameraResetAnim) {
     cameraResetAnim.t = Math.min(1, cameraResetAnim.t + dt * 2.6);
     const ease = 1 - Math.pow(1 - cameraResetAnim.t, 3);
-    camera.position.lerpVectors(cameraResetAnim.startPos, DEFAULT_CAM_POS, ease);
-    controls.target.lerpVectors(cameraResetAnim.startTarget, DEFAULT_CAM_TARGET, ease);
+    camera.position.lerpVectors(cameraResetAnim.startPos, cameraResetAnim.endPos, ease);
+    controls.target.lerpVectors(cameraResetAnim.startTarget, cameraResetAnim.endTarget, ease);
     if (cameraResetAnim.t >= 1) {
       cameraResetAnim = null;
     }
@@ -219,8 +277,9 @@ function animate() {
   const telemetry = optics.update(store.state, lensDims);
 
   // HUD-Telemetrie & 2D-Projektions-Labels aktualisieren
+  const { w, h } = getViewportSize();
   ui.updateTelemetry(store.state, telemetry);
-  labels.update(camera, window.innerWidth, window.innerHeight, store.state, telemetry);
+  labels.update(camera, w, h, store.state, telemetry);
 
   renderer.render(scene, camera);
 }

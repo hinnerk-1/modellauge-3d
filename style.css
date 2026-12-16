@@ -1,19 +1,21 @@
-/* Puristisches Dark-Mode-Interface im Stellarium/Sonnenverlauf-Stil (<= 15 % Fläche) */
+/* Puristisches Stellarium/Sonnenverlauf-Interface mit weichem Schieferblau-Verlauf */
 :root {
-  --bg-deep: #070b12;
-  --bg-glow: #111b2c;
-  --hud-bg: rgba(13, 19, 30, 0.66);
-  --hud-bg-strong: rgba(16, 24, 38, 0.82);
-  --hud-border: rgba(154, 194, 232, 0.16);
-  --hud-border-active: rgba(114, 206, 255, 0.52);
-  --text-main: #e8eff8;
-  --text-muted: #8ea3bc;
+  --bg-deep: #132033;
+  --bg-mid: #1e324d;
+  --bg-glow: #324f75;
+  --hud-bg: rgba(14, 23, 37, 0.72);
+  --hud-bg-strong: rgba(15, 25, 41, 0.88);
+  --hud-border: rgba(176, 212, 246, 0.22);
+  --hud-border-active: rgba(114, 206, 255, 0.58);
+  --text-main: #eef5fc;
+  --text-muted: #a3b9d1;
   --accent-cyan: #67d2ff;
-  --accent-mint: #4ce7b2;
-  --accent-warn: #ffb347;
-  --accent-violet: #c77dff;
+  --accent-mint: #52edb8;
+  --accent-warn: #ffb854;
+  --accent-violet: #d194ff;
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --slider-bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px) + 14px));
 }
 
 * {
@@ -26,13 +28,14 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(circle at 52% 48%, var(--bg-glow) 0%, var(--bg-deep) 74%);
+  background: radial-gradient(ellipse at 54% 46%, var(--bg-glow) 0%, var(--bg-mid) 48%, var(--bg-deep) 100%);
   color: var(--text-main);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   user-select: none;
-  touch-action: none;
+  -webkit-user-select: none;
 }
 
 [hidden] {
@@ -44,12 +47,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 3D-Bühne vollflächig */
+/* 3D-Bühne vollflächig im dynamischen Viewport (100dvh -> nie hinter mobiler Adressleiste!) */
 #stage {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
 }
 
 #webgl {
@@ -57,6 +61,7 @@ body {
   width: 100%;
   height: 100%;
   outline: none;
+  touch-action: none;
 }
 
 #label-overlay {
@@ -73,19 +78,46 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-radius: 12px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 10px 28px rgba(4, 10, 20, 0.36);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+button,
+input[type="range"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Oberer Bereich: gemeinsamer Flex-Container -> 0 Überlappung zwischen Sek I/II und Werkzeugen */
+.hud-top-wrap {
+  position: fixed;
+  top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  pointer-events: none;
 }
 
 /* Oben links: Titel + Sek I / II Switch */
 .hud-top-left {
-  position: fixed;
-  top: 14px;
-  left: 14px;
-  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 8px 6px 12px;
+  gap: 10px;
+  padding: 5px 7px 5px 11px;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -99,7 +131,7 @@ body {
   height: 8px;
   border-radius: 50%;
   background: var(--accent-cyan);
-  box-shadow: 0 0 10px rgba(103, 210, 255, 0.75);
+  box-shadow: 0 0 10px rgba(103, 210, 255, 0.85);
 }
 
 .brand h1 {
@@ -111,8 +143,8 @@ body {
 
 .segmented {
   display: inline-flex;
-  background: rgba(6, 10, 17, 0.6);
-  border: 1px solid rgba(154, 194, 232, 0.14);
+  background: rgba(8, 14, 24, 0.62);
+  border: 1px solid rgba(168, 206, 242, 0.16);
   border-radius: 8px;
   padding: 2px;
   gap: 2px;
@@ -126,9 +158,10 @@ body {
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 6px;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
@@ -137,28 +170,18 @@ body {
 }
 
 .seg-btn.is-active {
-  background: rgba(103, 210, 255, 0.2);
-  color: #dff5ff;
-  box-shadow: inset 0 0 0 1px rgba(103, 210, 255, 0.42);
+  background: rgba(103, 210, 255, 0.24);
+  color: #eaf8ff;
+  box-shadow: inset 0 0 0 1px rgba(103, 210, 255, 0.48);
 }
 
-/* Oben rechts: Werkzeugleiste + Sek-II-Ebenen */
-.hud-top-right {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-
+/* Oben rechts: Werkzeugleiste */
 .tool-rail {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 4px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
@@ -175,6 +198,7 @@ body {
   padding: 6px 9px;
   border-radius: 8px;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.16s ease;
 }
 
@@ -186,18 +210,28 @@ body {
 
 .icon-btn:hover {
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .icon-btn.is-active {
-  color: #e0f6ff;
-  background: rgba(103, 210, 255, 0.15);
-  border-color: rgba(103, 210, 255, 0.34);
+  color: #e6f7ff;
+  background: rgba(103, 210, 255, 0.18);
+  border-color: rgba(103, 210, 255, 0.38);
+}
+
+/* Sek-II-Zusatzebenen: eigene Zeile unterhalb der Top-Bar */
+.hud-sek2-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
 }
 
 .sek2-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
   padding: 4px 6px;
 }
@@ -221,12 +255,12 @@ body {
 
 .pill-btn:hover {
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .pill-btn.is-active {
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.11);
   border-color: var(--hud-border-active);
 }
 
@@ -253,6 +287,7 @@ body {
 .sek2-readout {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 5px 10px;
   font-size: 11px;
@@ -260,7 +295,7 @@ body {
 }
 
 .sek2-readout b {
-  color: #d8f2ff;
+  color: #dff4ff;
   font-weight: 600;
 }
 
@@ -271,12 +306,12 @@ body {
   left: 50%;
   transform: translate(-50%, -6px);
   z-index: 18;
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(14, 28, 44, 0.82);
-  border: 1px solid rgba(103, 210, 255, 0.45);
-  color: #d9f4ff;
-  font-size: 11.5px;
+  background: rgba(14, 28, 46, 0.86);
+  border: 1px solid rgba(103, 210, 255, 0.5);
+  color: #e4f6ff;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
   pointer-events: none;
@@ -290,68 +325,80 @@ body {
   transform: translate(-50%, 0);
 }
 
-/* Kompakte Info-Karte (unten links) */
+/* Gut lesbares Info-Fenster (unten links auf Desktop, sauber über Slider auf Mobil) */
 .hud-info {
   position: fixed;
-  bottom: 92px;
-  left: 14px;
-  z-index: 20;
-  width: min(260px, calc(100vw - 28px));
-  padding: 10px 12px;
+  bottom: calc(var(--slider-bottom) + 84px);
+  left: max(14px, env(safe-area-inset-left, 0px));
+  z-index: 22;
+  width: min(370px, calc(100vw - 28px));
+  padding: 15px 18px;
+  border-radius: 14px;
   background: var(--hud-bg-strong);
+  border-color: rgba(164, 210, 250, 0.28);
 }
 
 .hud-info__head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 5px;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .hud-info h2 {
-  font-size: 13px;
-  font-weight: 600;
-  color: #eef6ff;
+  font-size: 16px;
+  font-weight: 650;
+  color: #f3f8ff;
+  line-height: 1.25;
 }
 
 .hud-info__sub {
   display: block;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--accent-cyan);
-  margin-top: 1px;
+  margin-top: 2px;
+  font-weight: 500;
 }
 
 .hud-info p {
-  font-size: 12px;
-  line-height: 1.45;
-  color: #c5d4e5;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #dbe7f5;
 }
 
 .info-close {
   appearance: none;
-  border: none;
-  background: transparent;
+  border: 1px solid rgba(164, 210, 250, 0.18);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 0 2px;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .info-close:hover {
+  background: rgba(255, 255, 255, 0.14);
   color: var(--text-main);
 }
 
-/* Unten zentriert: Sonnenverlauf-Akkommodations-Leiste */
+/* Unten zentriert: Sonnenverlauf-Akkommodations-Leiste (immer über Browser-Adressleiste) */
 .hud-slider {
   position: fixed;
-  bottom: 14px;
+  bottom: var(--slider-bottom);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 20;
+  z-index: 22;
   width: min(540px, calc(100vw - 24px));
-  padding: 9px 14px 10px;
+  padding: 10px 14px 11px;
 }
 
 .slider-meta {
@@ -359,7 +406,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   font-size: 11px;
 }
 
@@ -375,7 +422,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
@@ -383,7 +430,7 @@ body {
 }
 
 .sep {
-  opacity: 0.4;
+  opacity: 0.45;
 }
 
 .status-sharp {
@@ -406,14 +453,14 @@ body {
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    rgba(103, 210, 255, 0.85) 0%,
-    rgba(103, 210, 255, 0.85) var(--val),
-    rgba(148, 178, 212, 0.22) var(--val),
-    rgba(148, 178, 212, 0.22) 100%
+    rgba(103, 210, 255, 0.9) 0%,
+    rgba(103, 210, 255, 0.9) var(--val),
+    rgba(164, 198, 232, 0.26) var(--val),
+    rgba(164, 198, 232, 0.26) 100%
   );
   outline: none;
   cursor: pointer;
@@ -422,12 +469,12 @@ body {
 #acc-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #e9f8ff;
+  background: #eef9ff;
   border: 2px solid var(--accent-cyan);
-  box-shadow: 0 0 12px rgba(103, 210, 255, 0.75);
+  box-shadow: 0 0 12px rgba(103, 210, 255, 0.8);
   cursor: grab;
   transition: transform 0.14s ease;
 }
@@ -438,25 +485,25 @@ body {
 }
 
 #acc-slider::-moz-range-thumb {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #e9f8ff;
+  background: #eef9ff;
   border: 2px solid var(--accent-cyan);
-  box-shadow: 0 0 12px rgba(103, 210, 255, 0.75);
+  box-shadow: 0 0 12px rgba(103, 210, 255, 0.8);
   cursor: grab;
 }
 
 .lock-btn {
   appearance: none;
-  border: 1px solid rgba(154, 194, 232, 0.22);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(168, 206, 242, 0.26);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 4px 8px;
-  border-radius: 7px;
+  padding: 5px 9px;
+  border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.16s ease;
@@ -464,67 +511,108 @@ body {
 
 .lock-btn:hover {
   color: var(--text-main);
-  border-color: rgba(154, 194, 232, 0.42);
+  border-color: rgba(168, 206, 242, 0.46);
 }
 
 .lock-btn.is-locked {
   color: #ffe2b3;
-  background: rgba(255, 179, 71, 0.16);
-  border-color: rgba(255, 179, 71, 0.5);
+  background: rgba(255, 179, 71, 0.18);
+  border-color: rgba(255, 179, 71, 0.54);
 }
 
-/* 3D-projizierte Anatomie-Pins */
+/* 3D-projizierte Anatomie-Pins: im Standardmodus dezente Glaspunkte, Text bei Hover/Klick */
 .eye-pin {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: auto;
   appearance: none;
-  border: 1px solid rgba(170, 204, 238, 0.2);
-  background: rgba(10, 16, 26, 0.64);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: #d6e4f4;
+  border: 1px solid rgba(182, 216, 248, 0.26);
+  background: rgba(12, 21, 34, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #e4effa;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px 3px 6px;
+  gap: 6px;
+  padding: 4px 10px 4px 7px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
   will-change: transform;
   margin-left: -10px;
-  margin-top: -11px;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+  margin-top: -12px;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, padding 0.16s ease;
 }
 
 .eye-pin__dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: rgba(208, 226, 245, 0.78);
+  background: rgba(226, 238, 252, 0.88);
   flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(10, 18, 30, 0.75);
 }
 
 .eye-pin--interactive {
-  border-color: rgba(103, 210, 255, 0.48);
-  color: #e4f7ff;
+  border-color: rgba(103, 210, 255, 0.56);
+  color: #eaf8ff;
 }
 
 .eye-pin--interactive .eye-pin__dot {
   background: var(--accent-cyan);
-  box-shadow: 0 0 8px rgba(103, 210, 255, 0.9);
+  box-shadow: 0 0 9px rgba(103, 210, 255, 0.95);
+}
+
+/* Kompakter Punkt-Modus: ruhiges Auge ohne Textsalat, großes unsichtbares Touch-Target */
+.eye-pin.is-compact {
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+  margin-left: -12px;
+  margin-top: -12px;
+  background: rgba(14, 24, 38, 0.36);
+  border-color: rgba(206, 228, 250, 0.34);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.eye-pin.is-compact .eye-pin__label {
+  display: none;
+}
+
+.eye-pin.is-compact.eye-pin--interactive {
+  background: rgba(24, 72, 110, 0.44);
+  border-color: rgba(103, 210, 255, 0.72);
+}
+
+/* Bei Hover auf kompakten Punkt klappt der Name sofort sauber auf */
+.eye-pin.is-compact:hover {
+  width: auto;
+  height: auto;
+  padding: 4px 10px 4px 7px;
+  margin-left: -10px;
+  margin-top: -12px;
+  background: rgba(18, 36, 58, 0.9);
+  border-color: rgba(114, 206, 255, 0.78);
+  z-index: 5;
+}
+
+.eye-pin.is-compact:hover .eye-pin__label {
+  display: inline;
 }
 
 .eye-pin:hover,
 .eye-pin.is-hovered,
 .eye-pin.is-selected {
-  background: rgba(20, 38, 60, 0.88);
-  border-color: rgba(114, 206, 255, 0.72);
+  background: rgba(20, 40, 64, 0.92);
+  border-color: rgba(114, 206, 255, 0.8);
   color: #ffffff;
+  z-index: 6;
 }
 
 /* Sek-II Physik-Marker */
@@ -537,26 +625,87 @@ body {
   font-size: 11px;
   font-weight: 600;
   color: var(--pin-color, #e0aaff);
-  background: rgba(9, 13, 22, 0.76);
-  border: 1px solid color-mix(in srgb, var(--pin-color, #e0aaff) 55%, transparent);
-  padding: 2px 6px;
+  background: rgba(11, 18, 30, 0.82);
+  border: 1px solid color-mix(in srgb, var(--pin-color, #e0aaff) 58%, transparent);
+  padding: 2px 7px;
   border-radius: 6px;
   white-space: nowrap;
   will-change: transform;
 }
 
-/* Tablet & Kompaktbildschirme */
+/* Tablet & Smartphone: kompaktes, überlappungsfreies Layout + großzügiger Abstand über Browser-Adressleiste */
 @media (max-width: 720px) {
+  :root {
+    --slider-bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px) + 22px));
+  }
+
+  .hud-top-left {
+    padding: 4px 5px;
+    gap: 6px;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .seg-btn {
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
   .icon-btn span {
     display: none;
   }
+
   .icon-btn {
-    padding: 7px;
+    padding: 8px;
   }
+
+  .icon-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .hud-sek2-stack {
+    align-items: center;
+  }
+
+  .sek2-bar {
+    justify-content: center;
+  }
+
+  .sek2-readout {
+    justify-content: center;
+    font-size: 11px;
+  }
+
+  .hud-info {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: calc(var(--slider-bottom) + 86px);
+    padding: 14px 16px;
+  }
+
+  .hud-info h2 {
+    font-size: 16.5px;
+  }
+
+  .hud-info p {
+    font-size: 15px;
+  }
+
   .slider-status {
-    font-size: 10.5px;
+    font-size: 11.5px;
   }
+
   .end-label {
     display: none;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --slider-bottom: max(30px, calc(env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px) + 24px));
   }
 }

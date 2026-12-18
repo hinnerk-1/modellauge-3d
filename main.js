@@ -17,25 +17,18 @@ function getViewportSize() {
   return { w, h };
 }
 
-// Responsive Standard-Kameraperspektive:
-// - Querformat/Desktop: Auge + gesamter Strahlengang inkl. Gegenstand harmonisch im Blick
-// - Hochformat/Mobil: Auge selbst groß und exakt mittig im freien Sichtfeld
+// Auf breiten Bühnen passt der gesamte Lichtweg ins Bild. Auf schmalen
+// Bühnen bleibt der Augenschnitt groß und der Gegenstand links außerhalb.
 function computeDefaultView(w, h) {
   const aspect = w / h;
-  const halfFovTan = Math.tan(THREE.MathUtils.degToRad(36 * 0.5));
-  if (aspect < 1.0) {
-    // Mobil / Hochformat: Augapfel zentriert (Hornhaut -2.72 bis Sehnerv +3.1)
-    const dist = THREE.MathUtils.clamp(3.35 / (halfFovTan * aspect), 11.5, 25.0);
-    return {
-      pos: new THREE.Vector3(-0.15, 0.28, dist),
-      target: new THREE.Vector3(-0.15, -0.08, 0.0),
-    };
-  }
-  // Desktop / Tablet Querformat
-  const dist = THREE.MathUtils.clamp(6.85 / (halfFovTan * aspect), 13.6, 19.0);
+  const halfFovTan = Math.tan(THREE.MathUtils.degToRad(18));
+  const wide = aspect >= 1.45;
+  const centerX = wide ? -2.95 : 0.36;
+  const halfWidth = wide ? 7.25 : 3.76;
+  const distance = Math.max(9.2, halfWidth / (halfFovTan * aspect));
   return {
-    pos: new THREE.Vector3(-2.55, 0.35, dist),
-    target: new THREE.Vector3(-2.55, 0.02, 0.0),
+    pos: new THREE.Vector3(centerX, 0.24, distance),
+    target: new THREE.Vector3(centerX, -0.02, 0),
   };
 }
 
@@ -48,7 +41,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 const initSize = getViewportSize();
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(initSize.w, initSize.h);
+renderer.setSize(initSize.w, initSize.h, false);
 if (THREE.sRGBEncoding !== undefined) {
   renderer.outputEncoding = THREE.sRGBEncoding;
 }
@@ -67,6 +60,9 @@ controls.target.copy(defaultView.target);
 controls.enableDamping = true;
 controls.dampingFactor = 0.075;
 controls.enableZoom = true;
+canvas.addEventListener('wheel', event => {
+  if (!event.ctrlKey && !event.metaKey) event.stopImmediatePropagation();
+}, { capture: true });
 controls.zoomSpeed = 1.4;
 controls.minDistance = 2.0;
 controls.maxDistance = 44.0;
@@ -206,39 +202,20 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 
-// --- 6. Resize- & Orientierungs-Handling (inkl. mobile visualViewport-Adressleiste) ---
-let lastIsPortrait = initSize.w < initSize.h;
-
-function syncViewportInsets() {
-  if (!window.visualViewport) return;
-  const vv = window.visualViewport;
-  const obscuredBottom = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
-  document.documentElement.style.setProperty('--vv-bottom', `${Math.round(obscuredBottom)}px`);
-}
-syncViewportInsets();
-
-function handleResize() {
-  syncViewportInsets();
+// Bei einer Größenänderung die Bühne und den Standardausschnitt neu einpassen.
+new ResizeObserver(() => {
   const { w, h } = getViewportSize();
-  camera.aspect = w / h;
+  const nextAspect = w / h;
+  if (nextAspect === camera.aspect && canvas.width === Math.floor(w * renderer.getPixelRatio()) && canvas.height === Math.floor(h * renderer.getPixelRatio())) return;
+  cameraResetAnim = null;
+  camera.aspect = nextAspect;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-
-  // Bei Orientierungswechsel (Hoch- <-> Querformat) automatisch sauber neu zentrieren
-  const isPortrait = w < h;
+  renderer.setSize(w, h, false);
   defaultView = computeDefaultView(w, h);
-  if (isPortrait !== lastIsPortrait) {
-    lastIsPortrait = isPortrait;
-    camera.position.copy(defaultView.pos);
-    controls.target.copy(defaultView.target);
-    controls.update();
-  }
-}
-window.addEventListener('resize', handleResize);
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', handleResize);
-  window.visualViewport.addEventListener('scroll', syncViewportInsets);
-}
+  camera.position.copy(defaultView.pos);
+  controls.target.copy(defaultView.target);
+  controls.update();
+}).observe(stageEl);
 
 // --- 7. Haupt-Animationsschleife ---
 const clock = new THREE.Clock();

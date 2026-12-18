@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="description" content="Interaktives 3D-Modellauge (Sek I &amp; Sek II) mit realistischem Sagittalschnitt, Akkommodation, Strahlengang und Sek-II-Optikebenen." />
-  <meta name="theme-color" content="#152338" />
+  <meta name="theme-color" content="#f4f1ea" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Modellauge 3D" />
   <title>Modellauge 3D · Sek I &amp; II</title>
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
@@ -17,33 +17,48 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="stage" role="application" aria-label="Interaktives 3D-Modellauge. Ziehen zum Drehen, Klick auf die blaue Linse zur Akkommodation.">
-    <canvas id="webgl"></canvas>
-    <div id="label-overlay" aria-hidden="false"></div>
-  </div>
-
-  <!-- Oberer Rand: gemeinsamer flexibler Container ohne Überlappung auf Mobilgeräten -->
-  <div class="hud-top-wrap">
-    <div class="hud-top-row">
-      <!-- Oben links: Titel & Sek I / Sek II Switch -->
-      <header class="hud hud-top-left" aria-label="Moduswahl">
-        <div class="brand">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <h1>Modellauge 3D</h1>
-        </div>
-        <div class="segmented" role="group" aria-label="Jahrgangsstufe">
-          <button type="button" class="seg-btn is-active" data-mode="sek1" aria-pressed="true">Sek I</button>
-          <button type="button" class="seg-btn" data-mode="sek2" aria-pressed="false">Sek II</button>
-        </div>
-      </header>
-
-      <!-- Status-Hinweis: Testphase -->
-      <div class="status-banner" role="note" aria-label="Hinweis zum Entwicklungsstand">
-        <span class="status-banner__dot" aria-hidden="true"></span>
-        <span>Testphase – Überprüfung offen</span>
+  <main>
+    <header class="mast">
+      <div>
+        <p class="subject">Biologie · Sehen</p>
+        <h1>Modellauge</h1>
       </div>
-
-      <!-- Oben rechts: Halbtransparente Werkzeugleiste -->
+      <div class="segmented" role="group" aria-label="Jahrgangsstufe">
+        <button type="button" class="seg-btn is-active" data-mode="sek1" aria-pressed="true">Sek I</button>
+        <button type="button" class="seg-btn" data-mode="sek2" aria-pressed="false">Sek II</button>
+      </div>
+    </header>
+    <figure>
+      <figcaption>
+        <strong>Augenschnitt</strong>
+        <span class="stage-instruction" id="lens-hover-hint">Ziehen zum Drehen · Linse antippen</span>
+      </figcaption>
+      <div id="stage" role="application" aria-label="Interaktives 3D-Modellauge. Ziehen zum Drehen, Klick auf die blaue Linse zur Akkommodation.">
+        <canvas id="webgl"></canvas>
+        <div id="label-overlay"></div>
+      </div>
+    </figure>
+    <div class="controls">
+      <footer class="hud hud-slider" aria-label="Akkommodation steuern">
+        <div class="slider-meta">
+          <strong>Akkommodation</strong>
+          <div class="slider-status" id="slider-status" aria-live="polite">Linse flach · 59,0 dpt · Bild scharf</div>
+        </div>
+        <div class="slider-row">
+          <span class="end-label">Fern</span>
+          <input
+            id="acc-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.005"
+            value="0.25"
+            aria-label="Akkommodation von Fernsicht bis Nahsicht"
+          />
+          <span class="end-label">Nah</span>
+          <button type="button" class="lock-btn" id="btn-autofocus" aria-pressed="false">Gekoppelt</button>
+        </div>
+      </footer>
       <nav class="hud tool-rail" aria-label="Ansichtsoptionen">
         <button type="button" class="icon-btn is-active" data-toggle="showRays" aria-pressed="true" title="Strahlengang ein-/ausblenden" aria-label="Strahlengang">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M4 6l8 6-8 6M14 8l6 4-6 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -62,63 +77,32 @@
         </button>
       </nav>
     </div>
-
-    <!-- Sek-II-Zusatzebenen: eigene Zeile darunter, überdeckt nie Sek I / Sek II -->
     <div class="hud-sek2-stack" id="hud-sek2-stack" hidden>
       <div class="hud sek2-bar" id="hud-sek2" aria-label="Sek-II-Physikebenen">
         <button type="button" class="pill-btn is-active" data-sek2-layer="refractivePower" aria-pressed="true" title="Brechkraft-Aufteilung Hornhaut vs. Linse">
-          <span class="swatch swatch-cyan"></span>Brechkraft
+          Brechkraft
         </button>
         <button type="button" class="pill-btn is-active" data-sek2-layer="focalPoints" aria-pressed="true" title="Reelle &amp; virtuelle Brennpunkte (F1, F2, H')">
-          <span class="swatch swatch-violet"></span>Brennpunkte
+          Brennpunkte
         </button>
         <button type="button" class="pill-btn" data-sek2-layer="chromaticAberration" aria-pressed="false" title="Chromatische Aberration (Dispersion R/G/B)">
-          <span class="swatch swatch-rgb"></span>Dispersion
+          Dispersion
         </button>
       </div>
       <div class="hud sek2-readout mono" id="sek2-readout" hidden aria-live="polite"></div>
     </div>
-  </div>
-
-  <!-- Kontexthinweis bei Mouseover auf der Linse -->
-  <div class="hover-hint" id="lens-hover-hint" role="status" aria-live="polite">
-    Klick auf Linse → Nahsicht (stark gewölbt)
-  </div>
-
-  <!-- Gut lesbares Info-Fenster bei Klick auf Punkt/Struktur (standardmäßig ausgeblendet) -->
-  <section class="hud hud-info" id="hud-info" hidden aria-live="polite">
-    <div class="hud-info__head">
-      <div>
-        <h2 id="info-title"></h2>
-        <span class="hud-info__sub" id="info-sub"></span>
+    <section class="hud hud-info" id="hud-info" hidden aria-live="polite">
+      <div class="hud-info__head">
+        <div>
+          <h2 id="info-title"></h2>
+          <span class="hud-info__sub" id="info-sub"></span>
+        </div>
+        <button type="button" class="info-close" id="info-close" aria-label="Schließen">×</button>
       </div>
-      <button type="button" class="info-close" id="info-close" aria-label="Schließen">×</button>
-    </div>
-    <p id="info-body"></p>
-  </section>
-
-  <!-- Unten zentriert: Sonnenverlauf-Schieberegler (mit Safe-Area-Abstand über Browser-Adressleiste) -->
-  <footer class="hud hud-slider" aria-label="Akkommodation steuern">
-    <div class="slider-meta">
-      <span class="end-label">Fernsicht</span>
-      <div class="slider-status" id="slider-status" aria-live="polite">Linse flach · 59,0 dpt · Bild scharf</div>
-      <span class="end-label">Nahsicht</span>
-    </div>
-    <div class="slider-row">
-      <input
-        id="acc-slider"
-        type="range"
-        min="0"
-        max="1"
-        step="0.005"
-        value="0.25"
-        aria-label="Akkommodation von Fernsicht bis Nahsicht"
-      />
-      <button type="button" class="lock-btn" id="btn-autofocus" aria-pressed="false">Gekoppelt</button>
-    </div>
-  </footer>
-
-  <!-- Offline-First: Lokale Three.js & OrbitControls ohne externe CDNs -->
+      <p id="info-body"></p>
+    </section>
+    <p class="status-banner" role="note">Prototyp · Testphase</p>
+  </main>
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
   <script type="module" src="main.js"></script>

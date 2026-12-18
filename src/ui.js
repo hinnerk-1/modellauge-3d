@@ -99,7 +99,7 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
   // Tastaturkürzel für schnellen Unterrichtseinsatz
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key === ' ' || e.key === 'Enter') {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) {
       e.preventDefault();
       store.toggleAccommodation();
     } else if (e.key === '1') {
@@ -172,12 +172,11 @@ export function createUI(store, { onResetCamera, getStructureInfo }) {
 
     // Linsen-Hover-Hinweis
     if (els.hoverHint) {
-      els.hoverHint.classList.toggle('is-visible', state.lensHovered);
       const nextAction =
         state.targetAccommodation < 0.5
           ? 'Klick auf Linse → Nahsicht (stark gewölbt)'
           : 'Klick auf Linse → Fernsicht (flach)';
-      els.hoverHint.textContent = nextAction;
+      els.hoverHint.textContent = state.lensHovered ? nextAction : 'Ziehen zum Drehen · Linse antippen';
     }
 
     // Info-Karte für angeklickte Struktur

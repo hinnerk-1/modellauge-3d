@@ -28,16 +28,24 @@ function invertedHouse(o,light,prefix,x,y,scale){
  return `<g transform="translate(${x} ${y})"><defs><filter id="${prefix}Blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="${blur.toFixed(3)}"/></filter></defs>
  <g filter="url(#${prefix}Blur)"><g transform="rotate(${angle}) scale(${scale})">${houseGlyph()}</g></g></g>`
 }
-export function drawOptics(svg,s,lesson,secret=false){
+// Lage des Hauses in der Grafik: 20 cm ganz rechts, 5 m ganz links (logarithmisch).
+export const HOUSE_X=[40,140];
+export const houseX=d=>HOUSE_X[0]+(HOUSE_X[1]-HOUSE_X[0])*(1-Math.log(d/200)/Math.log(25));
+export const distanceAtX=x=>200*Math.pow(25,1-Math.max(0,Math.min(1,(x-HOUSE_X[0])/(HOUSE_X[1]-HOUSE_X[0]))));
+export function drawOptics(svg,s,lesson){
  svg.setAttribute('viewBox','0 0 760 390');
  const o=solve(s),cy=197,k=11.6,cornea=250,glassX=cornea-75;
  const scale=OBJECT_HEIGHT*k/HOUSE_HEIGHT,houseH=HOUSE_HEIGHT*scale/2,houseW=52*scale;
- const objX=65+69*(1-Math.log(s.distance/200)/Math.log(25));
+ const objX=houseX(s.distance);
  // Only introduce a drawing-scale change at the optional glasses plane, where refraction occurs.
  const toX=x=>x<0?(s.glass?(x< -14?objX+(x+s.distance)/(s.distance-14)*(glassX-objX):cornea+x*75/14):objX+(x+s.distance)/s.distance*(cornea-objX)):cornea+x*k;
  const toY=y=>cy-y*k;
  const rX=toX(o.axial),L=toX(4),pX=toX(3),pHalf=o.pupil/2*k,thick=8+o.accommodation*1.35;
- const all=[opticalSpecimen({cornea,rX,L,pX,pHalf,cy,thick})];
+ // Das gemalte Auge ist aufwendig (Filter, Texturen): nur neu zeichnen, wenn sich Linse oder Augenlänge ändern.
+ const key=[rX,Math.round(thick*2)/2,pHalf].join('|');
+ if(!svg.querySelector('#optic-spec')){svg.innerHTML='<g id="optic-spec"></g><g id="optic-dyn"></g>';svg.dataset.spec=''}
+ if(svg.dataset.spec!==key){svg.querySelector('#optic-spec').innerHTML=opticalSpecimen({cornea,rX,L,pX,pHalf,cy,thick:Math.round(thick*2)/2});svg.dataset.spec=key}
+ const all=[];
  all.push(`<defs><linearGradient id="lGlass"><stop stop-color="#679da9"/><stop offset=".25" stop-color="#e4f2ee"/><stop offset=".69" stop-color="#a6cdd5"/><stop offset="1" stop-color="#507c89"/></linearGradient>
  <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#82643f"/></marker>
  <marker id="image-pointer" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#533e2a"/></marker></defs>
@@ -68,31 +76,27 @@ export function drawOptics(svg,s,lesson,secret=false){
    for(const edge of [-1,1]){
     const p1=[cornea,cy+edge*22],p2=[L,p1[1]+(at(p1,focus,L)-p1[1])*.6];
     if(s.glass){const g=[glassX,at(start,p1,glassX)+edge*7*Math.sign(s.glass)];line(start,g,colors[i]);line(g,p1,colors[i])}else line(start,p1,colors[i]);
-    if(secret)continue;
     line(p1,p2,colors[i]);
     const hit=[rX,at(p2,focus,rX)];hits.push(hit[1]);
     if(shift<0){line(p2,focus,colors[i]);line(focus,hit,colors[i])}
     else{line(p2,hit,colors[i]);if(shift>0)line(hit,focus,colors[i],'stroke-dasharray="4 4" opacity=".75"')}
    }
-   if(secret)return;
    if(shift){
     all.push(`<line class="retina-spot" x1="${rX}" y1="${Math.min(...hits)}" x2="${rX}" y2="${Math.max(...hits)}" stroke="${colors[i]}" stroke-width="7" stroke-linecap="round" opacity=".8"/>`);
     all.push(`<circle class="focus-point" cx="${fx}" cy="${focus[1]}" r="5" fill="#fff9ee" stroke="${colors[i]}" stroke-width="2.5"/>`);
    }else all.push(`<circle class="focus-point" cx="${rX}" cy="${focus[1]}" r="5" fill="${colors[i]}" stroke="#fff9ee" stroke-width="1.5"/>`);
   });
-  if(!secret)all.push(`<text x="${fx}" y="${cy+half+30}" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3428" stroke="#fff9ee" stroke-width="4" paint-order="stroke">${shift?'Treffpunkte':'Bildpunkte'}</text>`);
+  all.push(`<text x="${fx}" y="${cy+half+30}" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3428" stroke="#fff9ee" stroke-width="4" paint-order="stroke">${shift?'Treffpunkte':'Bildpunkte'}</text>`);
  }
  // The external retinal view is a face-on, same-size comparison, not another image plane.
  const ix=683,iy=cy-54;
- if(secret){
-  all.push(`<text class="image-label" x="${ix}" y="${iy}" text-anchor="middle" fill="#5b452d" font-size="40" font-weight="700">?</text>`);
- }else if(visible){
+ if(visible){
   if(shift<=0)all.push(`<line class="retina-pointer" x1="${ix-houseW-7}" y1="${iy+8}" x2="${rX+6}" y2="${cy-6}" stroke="#533e2a" stroke-dasharray="7 5" stroke-width="2.8" marker-end="url(#image-pointer)"/>`);
   all.push(invertedHouse(o,s.lamp,'externalImage',ix,iy,scale));
   all.push(`<text class="image-label" x="${ix}" y="${iy-houseH-27}" text-anchor="middle" fill="#5b452d" font-size="17" font-weight="700">Netzhautbild</text>
   <text class="image-label-small" x="${ix}" y="${iy-houseH-8}" text-anchor="middle" fill="#5b452d" font-size="14">vergrößert</text>`);
  }else{all.push(`<text class="image-label" x="${ix}" y="${iy}" text-anchor="middle" fill="#5b452d" font-size="17" font-weight="700">Kein Bild</text>`)}
- svg.innerHTML=all.join('');
+ svg.querySelector('#optic-dyn').innerHTML=all.join('');
  return o;
 }
 export function renderRetina(el,o,light){

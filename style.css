@@ -70,7 +70,6 @@
 /* External comparison image: no third differently sized house in the result. */
 #optics-svg .image-label,#optics-svg .image-label-small{paint-order:stroke;stroke:#fff8e9;stroke-width:1.6px;stroke-linejoin:round}
 @media(max-width:700px){#optics-svg .anatomy-optic-labels{display:none}#optics-svg .image-label{font-size:20px}#optics-svg .image-label-small{font-size:18px}.retina-result{display:grid;grid-template-columns:1fr;gap:4px}}
-.predict-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.predict-options:empty{display:none}
 
 .layer-choice{width:100%;grid-template-columns:1fr;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 8px;margin-bottom:4px;color:var(--ink);font:inherit;font-weight:650}
 .layer-choice[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#fffaf4}
@@ -79,3 +78,4 @@
 .stage-info p{order:1;margin:0;background:#fffaf4;border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:.9rem;box-shadow:0 6px 16px #63493122}
 .stage-info p[hidden]{display:none}
 @media(max-width:700px){.stage-info p{font-size:.78rem;padding:6px 8px}}
+#optics-svg [data-object]{touch-action:none}

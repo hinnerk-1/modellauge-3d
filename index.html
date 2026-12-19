@@ -24,7 +24,7 @@
     <div class="segments" role="group" aria-label="Modellansicht"><button data-view="specimen" aria-pressed="true">Schnitt</button><button data-view="outside">Außen</button><button data-view="layers">Schichten</button></div>
     <div class="specimen-info"><div id="structure-color"></div><div><h2 id="structure-title">Netzhaut</h2><p id="structure-info">Hier wandeln Sinneszellen Licht in Signale um.</p></div><button id="structure-explore" class="primary">Untersuchen</button></div>
   </div>
-  <div class="structure-picker"><label for="structure-select">Bestandteil auswählen</label><select id="structure-select"></select><button id="anatomy-quiz">Stimmt das?</button></div>
+  <div class="structure-picker"><label for="structure-select">Bestandteil auswählen</label><select id="structure-select"></select></div>
 </section>
 <section id="experiment" class="view" hidden>
   <div class="experiment-heading"><button id="back-anatomy" class="quiet">‹ Präparat</button><span id="experiment-category"></span></div>
@@ -35,9 +35,9 @@
   </div>
   <div id="light-experiment" class="light-experiment" hidden></div>
   <div id="signal-experiment" class="signal-experiment" hidden></div>
-  <div id="observation" class="observation"><div><h2 id="observation-title">Erst vermuten</h2><p id="observation-text" aria-live="polite"></p><div id="predict-options" class="predict-options"></div></div><button id="experiment-quiz">Stimmt das?</button></div>
+  <div id="observation" class="observation"><div><h2>Erklärung</h2><p id="observation-text" aria-live="polite"></p></div></div>
 </section>
-<section id="quiz-panel" class="quiz-panel" hidden aria-labelledby="quiz-title"><div class="lesson-head"><h2 id="quiz-title">Stimmt das?</h2><button id="close-quiz">Schließen</button></div><p id="quiz-statement"></p><div id="quiz-answers" class="quiz-answers"></div><p id="quiz-feedback" role="status"></p><button id="quiz-next" hidden>Weiter</button></section>
+
 <footer><button id="limits" class="quiet">Modellgrenzen</button><span>Biologie · Physik · Sekundarstufe I</span><button id="next-lesson" class="primary">Weiter zum Lichtweg</button></footer>
 <dialog id="limits-dialog"><h2>Was das Modell vereinfacht</h2><ul><li>Schnitt, Außenansicht und Schichten sind KI-erzeugte Illustrationen derselben Serie, keine Fotos oder Messaufnahmen. Farben und Gewebedicken dienen der Orientierung. Wo eine Ansicht etwas übertreibt oder vereinfacht, steht ein Hinweis (i) am Bild.</li><li>Der Funktionsschnitt rechnet mit zwei idealisierten, dünnen Brechebenen und einer ebenen, lokalen Netzhaut. Abstände außerhalb des Auges sind grafisch gestaucht. Bildgröße auf der Netzhaut und der Abstand der Treffpunkte von der Netzhaut sind stark überhöht gezeichnet, damit man sie sieht; die Rechnung verwendet Millimeter.</li><li>Das Modellhaus ist in der Rechnung 8 mm hoch. Das Bild rechts neben dem Auge ist zum Orientierungsvergleich auf dieselbe sichtbare Größe vergrößert. Der Pfeil zeigt den Bildort auf der Netzhaut; seine Unschärfe folgt den berechneten Strahlen, wird aber grafisch begrenzt. Beugung, Aberration, beide Augen und individuelle Unterschiede fehlen.</li><li>Adaptation wird im Zeitraffer qualitativ simuliert. Ein Seheindruck ist keine Abbildung der neuronalen Verarbeitung.</li><li>Kein medizinischer Sehtest und keine Ermittlung einer Brillenstärke.</li></ul><button id="close-limits" class="primary">Verstanden</button></dialog>
 </main>

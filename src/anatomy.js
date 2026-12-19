@@ -45,7 +45,6 @@ export function initAnatomy(onSelect){
  const pins=document.getElementById('pin-layer'),leaders=document.getElementById('leaders');
  const info=document.getElementById('stage-info'),infoText=document.getElementById('stage-info-text');
  const state={view:'specimen',selected:'netzhaut'};
- for(const v of Object.values(VIEWS)){const pre=new Image();pre.src=v.src}
  const pinEls=new Map();
  for(const {id} of STRUCTURES){const b=document.createElement('button');b.type='button';b.textContent=STRUCT(id).name;b.dataset.structure=id;b.hidden=true;b.addEventListener('click',()=>onSelect(id));pins.append(b);pinEls.set(id,b)}
  // Lage des Bildes innerhalb der Bühne (object-fit: contain, Seitenverhältnis 3:2)
@@ -73,7 +72,9 @@ export function initAnatomy(onSelect){
    leaders.insertAdjacentHTML('beforeend',`<path d="M${bx},${by} L${(bx+it.px)/2},${by} L${it.px},${it.py}" stroke="${color}" stroke-width="${on?2.4:1.6}" fill="none"/><circle cx="${it.px}" cy="${it.py}" r="4" fill="${color}" stroke="#fff9ee" stroke-width="2"/>`+(on?`<circle data-marker="${it.id}" cx="${it.px}" cy="${it.py}" r="13" fill="none" stroke="#fff9ee" stroke-width="6"/><circle cx="${it.px}" cy="${it.py}" r="13" fill="none" stroke="#096e69" stroke-width="3"/>`:''));
   }
  }
- img.addEventListener('load',render);
+ // Die anderen Ansichten erst nach dem ersten Bild vorladen, damit der Start schnell bleibt.
+ let preloaded=false;
+ img.addEventListener('load',()=>{render();if(preloaded)return;preloaded=true;for(const v of Object.values(VIEWS)){const pre=new Image();pre.src=v.src}});
  img.addEventListener('click',e=>{
   const r=img.getBoundingClientRect(),iw=Math.min(r.width,r.height*1.5),ih=iw/1.5,x=(e.clientX-r.left-(r.width-iw)/2)/iw,y=(e.clientY-r.top-(r.height-ih)/2)/ih;
   const pick=Object.entries(VIEWS[state.view].anchors).sort((a,c)=>Math.hypot(x-a[1][0],y-a[1][1])-Math.hypot(x-c[1][0],y-c[1][1]))[0];

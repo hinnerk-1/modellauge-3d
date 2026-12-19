@@ -443,3 +443,4 @@ export function updateDeformableCutLensGeometry(geo, frontThickness, backThickne
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
 }
+

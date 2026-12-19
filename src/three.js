@@ -7,3 +7,4 @@ if (!THREE) {
 
 export const OrbitControls = THREE.OrbitControls;
 export default THREE;
+

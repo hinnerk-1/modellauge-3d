@@ -281,21 +281,21 @@ export function createEyeModel() {
 
   const lensGeo = createDeformableCutLensGeometry(0.22, 0.18, 0.84, 48, 22);
   const lensMatShell = new THREE.MeshStandardMaterial({
-    color: 0x3da8f5,
+    color: 0x9ac4d3,
     emissive: 0x0b4c8c,
-    emissiveIntensity: 0.14,
+    emissiveIntensity: 0.05,
     transparent: true,
-    opacity: 0.44,
+    opacity: 0.70,
     roughness: 0.07,
     metalness: 0.08,
     depthWrite: false,
   });
   const lensMatCut = new THREE.MeshStandardMaterial({
-    color: 0x56beff,
+    color: 0xa6cbd6,
     emissive: 0x105ba8,
-    emissiveIntensity: 0.16,
+    emissiveIntensity: 0.05,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.78,
     roughness: 0.10,
     metalness: 0.06,
     depthWrite: false,
@@ -507,7 +507,7 @@ export function createEyeModel() {
   const blindSpotMat = new THREE.MeshStandardMaterial({
     color: 0xf5dfbe,
     emissive: 0x4a3922,
-    emissiveIntensity: 0.16,
+    emissiveIntensity: 0.05,
     roughness: 0.45,
   });
   const blindSpotMesh = new THREE.Mesh(blindSpotGeo, blindSpotMat);
@@ -521,6 +521,7 @@ export function createEyeModel() {
   // --- Interne Animations-Zustände ---
   let currentHoverSmooth = 0;
   let clickPulse = 0;
+  let lastPupilRadius = 0.49;
   let lastGeoRebuildAcc = -1;
 
   function triggerClickPulse() {
@@ -534,7 +535,7 @@ export function createEyeModel() {
    * @param {number} dt
    * @param {boolean} isHovered
    */
-  function update(acc, elapsedTime, dt, isHovered) {
+  function update(acc, elapsedTime, dt, isHovered, pupilRadius = 0.49) {
     // 1. Linse verformen (deutliche, sofort erkennbare Krümmungsänderung!)
     const frontT = THREE.MathUtils.lerp(0.15, 0.42, acc);
     const backT = THREE.MathUtils.lerp(0.14, 0.28, acc);
@@ -543,8 +544,8 @@ export function createEyeModel() {
 
     // 2. Ziliarmuskel & Iris (bei messbarer Änderung neu bauen für exakte Passform)
     const ciliaryInnerR = THREE.MathUtils.lerp(1.27, 1.07, acc);
-    const pupilR = THREE.MathUtils.lerp(0.51, 0.41, acc);
-    if (Math.abs(acc - lastGeoRebuildAcc) > 0.008) {
+    const pupilR = pupilRadius;
+    if (Math.abs(acc - lastGeoRebuildAcc) > 0.008 || Math.abs(pupilR-lastPupilRadius)>0.008) {
       const nextCiliary = buildCiliaryGeometry(ciliaryInnerR);
       ciliaryMesh.geometry.dispose();
       ciliaryMesh.geometry = nextCiliary;
@@ -554,6 +555,7 @@ export function createEyeModel() {
       irisMesh.geometry = nextIris;
 
       lastGeoRebuildAcc = acc;
+      lastPupilRadius = pupilR;
     }
 
     // Ziliarmuskel rötet sich dezent bei Kontraktion (Nahsicht)
@@ -588,12 +590,12 @@ export function createEyeModel() {
     currentHoverSmooth += (targetHover - currentHoverSmooth) * Math.min(1, dt * 10);
     clickPulse = Math.max(0, clickPulse - dt * 2.4);
 
-    lensShaderUniforms.uTime.value = elapsedTime;
+    lensShaderUniforms.uTime.value = 0;
     lensShaderUniforms.uHover.value = currentHoverSmooth;
     lensShaderUniforms.uClickPulse.value = clickPulse;
 
     // Synchrones dezentes Emissive-Feedback im Standard-Material
-    const idlePulse = 0.5 + 0.5 * Math.sin(elapsedTime * 2.8);
+    const idlePulse = 0;
     const emissiveBase = 0.12 + 0.05 * idlePulse + currentHoverSmooth * 0.22 + clickPulse * 0.25;
     lensMatShell.emissiveIntensity = emissiveBase;
     lensMatCut.emissiveIntensity = emissiveBase + 0.04;
@@ -628,6 +630,7 @@ export function createEyeModel() {
       ciliaryMesh,
       irisMesh,
       anteriorMesh,
+      vitreousMesh,
       maculaRing,
       blindSpotMesh,
       nerveSheath,
@@ -639,3 +642,4 @@ export function createEyeModel() {
     getLensDimensions,
   };
 }
+

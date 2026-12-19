@@ -1,233 +1,72 @@
-:root {
-  color-scheme: light;
-  --paper: #f4f1ea;
-  --panel: #fffcf5;
-  --ink: #292e2a;
-  --muted: #585e53;
-  --line: #c9cbbf;
-  --accent: #305b4b;
-  --tint: #e6ece2;
-  --accent-cyan: #7cddd4;
-  --font-mono: ui-monospace, Menlo, monospace;
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-* { box-sizing: border-box; touch-action: manipulation; }
-[hidden] { display: none !important; }
-body { margin: 0; background: var(--paper); color: var(--ink); }
-main { width: min(1512px, 100%); margin: auto; padding: 16px clamp(12px, 2.5vw, 32px) 24px; }
-h1, h2, p, figure { margin: 0; }
-h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.05; }
-h1 { font-size: clamp(32px, 4vw, 52px); letter-spacing: -.045em; }
-h2 { font-size: 24px; }
-.mast {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 8px;
-  padding-top: 8px;
-  margin-bottom: 12px;
-  border-top: 3px solid var(--ink);
-}
-.subject, figcaption, .end-label, .status-banner { font: 12px/1.3 var(--font-mono); }
-.subject { color: var(--accent); margin-bottom: 4px; }
-.segmented, .tool-rail, .sek2-bar { display: flex; align-items: center; gap: 4px; }
-button:not(.eye-pin) {
-  min-height: 34px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 4px 8px;
-  color: var(--ink);
-  font: 600 13px/1.15 system-ui, sans-serif;
-  cursor: pointer;
-}
-button:not(.eye-pin):hover { background: var(--tint); }
-button.is-active:not(.eye-pin), button[aria-pressed=true]:not(.eye-pin) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
-}
-button:focus-visible, input:focus-visible { outline: 3px solid #197699; outline-offset: 2px; }
-figure { overflow: hidden; border-radius: 12px; background: #243932; }
-figcaption {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  color: #e9eee4;
-  border-bottom: 1px solid #ffffff26;
-}
-#stage {
-  position: relative;
-  height: clamp(340px, 65vh, 880px);
-  height: clamp(340px, 65svh, 880px);
-  overflow: hidden;
-  background: radial-gradient(ellipse at 60% 41%, #688277, transparent 62%), linear-gradient(150deg, #455d56, #20332e 73%);
-}
-#webgl, #label-overlay { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-#webgl { cursor: grab; touch-action: none; }
-#label-overlay { pointer-events: none; }
-.controls, .hud-sek2-stack, .hud-info {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 12px;
-  margin-top: 8px;
-}
-.controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
-.hud-slider { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.slider-meta { display: grid; }
-.slider-meta strong { font-size: 13px; }
-.slider-status { display: flex; flex-wrap: wrap; gap: 0 4px; font-size: 12px; }
-.sep, .end-label { color: var(--muted); }
-.status-sharp { color: #305b4b; }
-.status-blur { color: #8d4127; }
-.slider-row { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; min-width: 0; }
-#acc-slider { width: 0; min-width: 40px; flex: 1; height: 34px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.mono { font-family: var(--font-mono); }
-.icon-btn { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
-.icon-btn svg { width: 16px; height: 16px; flex: none; }
-#btn-reset { min-width: 34px; }
-.hud-sek2-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.sek2-readout { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
-.hud-info__head { display: flex; justify-content: space-between; gap: 8px; }
-.hud-info__sub, .status-banner { color: var(--muted); }
-#info-body { margin-top: 8px; max-width: 70ch; hyphens: auto; }
-.status-banner { margin-top: 8px; }
-@media (max-width: 930px) {
-  .controls { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 600px) {
-  #stage { height: 54vh; height: 54svh; min-height: 290px; }
-  .controls, .hud-sek2-stack { padding-inline: 8px; }
-  .tool-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
-  .tool-rail button, .sek2-bar button { padding-inline: 4px; }
-  .icon-btn svg { width: 14px; height: 14px; }
-  .stage-instruction { max-width: 60%; text-align: right; }
-}
-@media (pointer: coarse) {
-  button:not(.eye-pin), #acc-slider { min-height: 44px; }
-  #btn-reset { min-width: 44px; }
-}
-  border-color: rgba(168, 206, 242, 0.46);
-}
+:root{color-scheme:light;--paper:#f6eee5;--ink:#282725;--muted:#6d625a;--teal:#086c68;--deep:#07534f;--line:#c5b7a5;--white:#fffaf4;--gold:#db9b44;--red:#883b32;font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 42% 38%,#fff8ed 0,#f6eee5 55%,#ede0d0 100%);color:var(--ink)}button,select,input{font:inherit}button,select{min-height:44px;border:1px solid var(--teal);border-radius:8px;color:var(--deep);background:transparent;padding:8px 16px;font-weight:650;cursor:pointer}button:hover,select:hover{background:#e8e4d7}button[aria-pressed=true],button.primary{background:var(--teal);color:white;border-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #ba6a13;outline-offset:3px}button:disabled{opacity:.5;cursor:default}input[type=range]{accent-color:var(--teal);min-height:44px;width:100%;margin:0}button.quiet{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding-inline:8px}h1,h2,p{margin:0}h1{font-size:clamp(1.9rem,4vw,3.8rem);letter-spacing:-.055em;font-weight:760;line-height:1.05}h2{font-family:Georgia,serif;font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.12}p{line-height:1.45} [hidden]{display:none!important}.app{max-width:1550px;margin:auto;padding:16px clamp(16px,3vw,48px) 24px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font:700 clamp(1.35rem,2.7vw,2rem)/1 Georgia,serif;white-space:nowrap}.brand span{display:block;width:52px;height:5px;border-radius:4px;background:var(--teal);margin-top:8px}.top-actions{display:flex;gap:8px}.headline{margin:16px 0 8px}.headline p{color:var(--muted);margin-top:8px;font-size:.95rem}.museum{display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;min-height:460px}.anatomy-stage{min-width:0;position:relative;height:min(65vh,680px);min-height:460px;isolation:isolate}.anatomy-stage::before{content:"";position:absolute;z-index:-1;inset:10% 12%;background:radial-gradient(ellipse,#fff9f0b0,transparent 72%)}#eye-canvas,#leaders,.pin-layer{position:absolute;inset:0;width:100%;height:100%;display:block}#eye-canvas{touch-action:pan-y;cursor:pointer}#leaders,.pin-layer{pointer-events:none}.pin-layer button{position:absolute;pointer-events:auto;background:rgba(255,249,240,.92);color:var(--ink);border:1px solid transparent;font:700 clamp(1rem,1.7vw,1.46rem)/1.1 Georgia,serif;text-align:left;padding:8px;border-radius:6px;min-height:44px;white-space:nowrap;box-shadow:none}.pin-layer button.selected{border-color:var(--teal);color:var(--teal);background:#fffaf4}.stage-hint{position:absolute;bottom:8px;left:8px;font-size:.85rem;color:var(--muted);pointer-events:none}.stage-tools{position:absolute;bottom:4px;right:4px;display:flex;gap:8px}.stage-tools button{width:44px;padding:0;font-size:1.7rem;background:#fff9f0bb}.layers{padding:16px 12px 16px 20px;align-self:center;border-left:1px solid #d6c6b3}.layers p{margin:8px 0 16px;color:var(--muted);font-size:.92rem}.layer-choice{display:grid;grid-template-columns:1fr 24px;gap:8px;align-items:center;min-height:64px;cursor:pointer;font-weight:650}.layer-choice input{width:21px;height:21px;accent-color:var(--teal)}.layer-arc{height:13px;width:100%;display:block;border-radius:50% 50% 80% 80%;margin:4px 0;background:linear-gradient(to bottom,#ffffff50,transparent),var(--layer-color);border:1px solid #70665a50}.specimen-foot{display:flex;align-items:stretch;gap:16px;flex-wrap:wrap;margin:8px 0 12px}.segments{display:flex;gap:0;border:1px solid var(--teal);border-radius:10px;padding:4px;align-self:center;flex-shrink:0}.segments button{border:0;border-radius:7px;min-width:104px;white-space:nowrap}.specimen-info{display:flex;flex:1;align-items:center;gap:12px;min-width:280px;padding:12px;border:1px solid var(--teal);border-radius:12px;background:#fffaf4a0}.specimen-info p{font-size:.95rem;margin-top:4px}.specimen-info>div:nth-child(2){flex:1}.specimen-info>div:first-child{width:8px;align-self:stretch;border-radius:10px;background:var(--teal)}.structure-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.structure-picker label{color:var(--muted);font-size:.9rem}.structure-picker select{flex:1;max-width:350px}.structure-picker>button{margin-left:auto}.lesson-nav{position:absolute;top:76px;right:clamp(16px,3vw,48px);z-index:10;background:var(--white);border:1px solid var(--teal);border-radius:12px;box-shadow:0 12px 40px #49372124;padding:16px;max-width:min(460px,calc(100vw - 32px));width:430px}.lesson-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.lesson-head button{font-size:.88rem}.lesson-nav nav{display:grid;gap:8px;margin-top:12px}.lesson-nav nav button{text-align:left}.lesson-nav nav button span{display:block;font-weight:400;font-size:.85rem}.experiment-heading{display:flex;align-items:center;justify-content:space-between;color:var(--muted);margin:12px 0 4px}.experiment-surface{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0 16px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}.optical-graphic{min-width:0;grid-row:span 2}#optics-svg{width:100%;height:auto;display:block;touch-action:pan-y;overflow:visible}.optic-caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.85rem}.optic-caption #focus-state{white-space:normal;font-weight:700;color:var(--deep)}.experiment-controls{display:grid;gap:12px}.field{display:grid;gap:4px}.field>label,.field-title{font-weight:700}.field output{font-variant-numeric:tabular-nums;color:var(--deep);font-weight:650}.choices{display:flex;gap:4px;flex-wrap:wrap}.choices button{flex:1;padding:8px 10px}.retina-result{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.retina-figure{display:flex;gap:12px;align-items:center}.retina-figure svg{width:90px;flex:none;height:90px}.observation{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 0}.observation p{margin-top:4px;max-width:750px}.quiz-panel{padding:16px;border:1px solid var(--teal);border-radius:12px;background:var(--white);margin:12px 0}.quiz-panel>p{margin:12px 0}.quiz-answers{display:flex;flex-wrap:wrap;gap:8px}.quiz-answers button{flex:1}.quiz-panel #quiz-feedback{color:var(--deep);font-weight:650}.light-experiment,.signal-experiment{display:grid;gap:16px}.light-stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}.scene-window{display:grid;place-items:center;min-height:270px;position:relative;overflow:hidden;border-radius:12px;border:1px solid #c5b7a5;background:#e0bb8b;color:#252525;transition:background .2s}.scene-window svg{width:100%;height:100%;display:block}.iris-eye{max-width:280px;width:100%;justify-self:center;display:grid;justify-items:center;gap:8px}.iris-eye svg{width:100%;height:auto}.light-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.light-controls button{flex:1}.meter-row{display:flex;gap:16px;flex-wrap:wrap}.meter-row>div{flex:1;min-width:120px}.meter{height:8px;border-radius:8px;background:#ded1be;overflow:hidden;margin-top:8px}.meter>span{display:block;height:100%;background:var(--teal);border-radius:8px}.signal-diagram{display:flex;align-items:center;justify-content:center;gap:16px;padding:24px 12px;background:#fffaf4;border:1px solid var(--line);border-radius:12px}.signal-diagram .unit{flex:1;display:grid;gap:8px;text-align:center;justify-items:center}.signal-diagram svg{width:min(100%,160px);height:140px}.signal-diagram .signal-arrow{font-size:1.6rem;color:#82620e;font-weight:bold}.blind-card{display:grid;gap:8px;border-top:1px solid var(--line);padding:16px 0}.blind-track{height:130px;position:relative;background:white;border-radius:8px;display:grid;place-items:center;color:#151515;touch-action:pan-y}.blind-track>span{font-size:2rem;position:absolute;top:40%;font-weight:650}.blind-track #blind-cross{left:10%}.blind-track #blind-dot{left:60%;width:17px;height:17px;background:#171717;border-radius:50%;top:48%}footer{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;flex-wrap:wrap}footer span{font-size:.82rem;color:var(--muted)}dialog{max-width:600px;width:calc(100% - 32px);border:1px solid var(--teal);border-radius:12px;padding:24px;background:var(--white);color:var(--ink)}dialog li{margin:8px 0}dialog::backdrop{background:#332c2470}#fallback{position:absolute;inset:0;display:grid;align-content:center;justify-items:center}#fallback svg{width:90%;max-height:80%}#fallback p{font-size:.82rem;color:var(--muted);text-align:center}.fallback-active .pin-layer,.fallback-active #leaders,.fallback-active .stage-tools{display:none!important}
+@media(max-width:1000px){.museum{grid-template-columns:minmax(0,1fr) 168px}.anatomy-stage{height:min(64vh,560px)}.layers{padding-left:12px}.experiment-surface{grid-template-columns:1fr 220px}}
+@media(max-width:700px){.app{padding:12px 16px 20px}.top-actions{gap:4px}.top-actions button{padding-inline:10px;font-size:.85rem}.brand{font-size:1.35rem}.brand span{width:40px;height:4px}.headline{margin:16px 0 4px}.headline p{font-size:.9rem}.museum{grid-template-columns:1fr;min-height:0}.anatomy-stage{min-height:295px;height:clamp(290px,44vh,440px)}.pin-layer button{font-size:1rem;padding:4px}.stage-hint{font-size:.72rem;max-width:65%;bottom:4px}.layers{border-left:0;border-top:1px solid var(--line);padding:8px 0 0;display:none}.museum[data-view=layers] .layers{display:block}.layers h2{font-size:1.1rem}.layers p{margin:4px 0}.layer-choice{min-height:44px}.specimen-foot{gap:8px;margin-top:4px}.segments{width:100%;justify-content:space-between}.segments button{flex:1;min-width:0;padding:6px 6px;font-size:.9rem}.specimen-info{min-width:0;flex-basis:100%;padding:8px;gap:8px}.specimen-info h2{font-size:1.2rem}.specimen-info p{font-size:.9rem}.specimen-info button{font-size:.85rem;padding:8px}.structure-picker label{flex-basis:100%;font-size:.85rem}.structure-picker select{width:0;max-width:none;flex:1}.structure-picker>button{margin-left:0}footer{font-size:.88rem}footer span{display:none}footer button{padding-inline:10px}.experiment-surface{grid-template-columns:1fr;gap:8px}.optical-graphic{grid-row:auto}.experiment-controls{gap:8px}.retina-result{display:flex;align-items:center;gap:12px}.retina-figure svg{width:68px;height:68px}.observation{align-items:flex-start;gap:8px}.observation button{white-space:nowrap;padding-inline:8px;font-size:.84rem}.observation p{font-size:.92rem}.light-stage{grid-template-columns:1fr 1fr;gap:8px}.scene-window{min-height:160px}.iris-eye p{font-size:.85rem;text-align:center}.signal-diagram{gap:4px;padding:12px 4px}.signal-diagram svg{height:80px}.signal-diagram .unit{font-size:.85rem;gap:4px}.signal-diagram .signal-arrow{font-size:1rem}.lesson-nav{top:62px}.lesson-head strong{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+#specimen-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;user-select:none;cursor:pointer;touch-action:pan-y}.specimen-active .stage-tools{display:none}.museum[data-view=specimen] .anatomy-stage{min-height:440px}.stage-hint{background:#f6eee5bb;border-radius:4px;padding:2px 6px}.segments button{min-width:84px}.specimen-info button{white-space:nowrap}.pin-layer button{background:#f6eee5d9}.museum[data-view=specimen] .anatomy-stage{height:min(64vh,640px)}
+@media(max-width:700px){.museum[data-view=specimen] .anatomy-stage{min-height:265px;height:clamp(265px,40vh,380px)}.segments button{min-width:0;font-size:.81rem;padding:6px 5px}.specimen-info button{white-space:normal}}
+.optic-mobile-legend{display:none}
+@media(max-width:700px){.optic-mobile-legend{display:flex;justify-content:space-between;font-size:.81rem;font-weight:650;gap:4px;padding:4px 0 8px}.optic-mobile-legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:#a0cbd1;border:1px solid #6b9899}.optic-mobile-legend span:nth-child(2):before{background:#75a9c1}.optic-mobile-legend span:nth-child(3):before{background:#d99a43;border-color:#a66e2d}#optics-svg text{font-size:23px}#optics-svg text[fill="#3c635f"],#optics-svg text[fill="#8a5d19"]{font-size:0}#optics-svg text[fill="#635846"]{font-size:21px}}
 
-.lock-btn.is-locked {
-  color: #ffe2b3;
-  background: rgba(255, 179, 71, 0.18);
-  border-color: rgba(255, 179, 71, 0.54);
+/* Material language: the educational views belong to the same specimen collection. */
+.optical-graphic{background:radial-gradient(ellipse at 68% 46%,#fff8ed 0%,transparent 69%);padding:16px 0 8px}
+#optics-svg{overflow:visible}
+.experiment-surface{padding-top:16px}
+.experiment-controls{border-left:1px solid #d6c6b3;padding-left:16px}
+.experiment-controls #mechanic{border-top:1px solid var(--line);padding-top:8px}
+.experiment-controls #mechanic svg{width:100%;max-height:160px}
+.retina-result{border-top:1px solid #c5b7a5}
+.retina-figure svg{filter:drop-shadow(0 3px 4px #69513d30)}
+.light-stage{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px;min-height:360px;align-items:center}
+.scene-window{aspect-ratio:1.35;min-height:0;border-radius:4px;background:#1a190f;box-shadow:0 12px 24px #63493119;border:1px solid #b5a28a}
+.scene-window img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center}
+#dark-overlay{background:#101715;position:absolute;inset:0;pointer-events:none}
+.scene-label{position:absolute;bottom:8px;left:8px;background:#fff8e9df;color:#312e28;font-size:.85rem;padding:4px 8px;border-radius:4px}
+.iris-eye{max-width:460px;align-self:stretch;align-content:center;justify-items:center;gap:4px}
+.iris-eye canvas{display:block;width:100%;max-height:390px;object-fit:contain;mix-blend-mode:multiply}
+.iris-eye p{font-size:1rem}
+.meter{height:12px}
+.meter-row>div:nth-child(2) .meter>span{background:#ac742f}
+.light-controls{border-top:1px solid var(--line);padding-top:12px}
+.signal-diagram{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:transparent;gap:16px;padding:24px 0 16px;align-items:start}
+.signal-diagram .unit{min-width:0;gap:8px}
+.signal-diagram .unit strong{font:700 clamp(1.05rem,2.1vw,1.65rem)/1.15 Georgia,serif}
+.signal-diagram .unit p{color:var(--muted);max-width:220px}
+.signal-photo{width:100%;aspect-ratio:1.15;display:grid;place-items:center;position:relative;overflow:hidden}
+.signal-photo img{width:100%;height:100%;max-height:280px;object-fit:contain;mix-blend-mode:multiply}
+.retina-photo img{object-fit:cover;object-position:center}
+.retina-target{position:absolute;top:31%;left:58%;width:24%;height:36%;border:2px solid #ad712c;border-radius:50%;background:#ffcf8050}
+.signal-diagram .signal-arrow{align-self:center;background:#f6eee5;color:#aa7631;border:1px solid #c49a5e;border-radius:50%;height:36px;width:36px;display:grid;place-items:center;flex:none}
+.signal-diagram .signal-arrow.neural{color:#466d84;border-color:#7899a8}
+.signal-active .cell-photo{outline:2px solid #d0a354;outline-offset:3px;border-radius:12px;background:#ffe5a133}
+.signal-active .signal-arrow.neural{background:#466d84;color:white}
+.layer-arc{height:20px;box-shadow:inset 0 1px 3px #fff9,inset 0 -3px 5px #58391f66;background-size:cover;background-position:center}
+.layer-choice:has([data-layer=lederhaut]) .layer-arc{background-image:url(assets/sclera-material.jpg)}
+.layer-choice:has([data-layer=aderhaut]) .layer-arc{background-image:url(assets/choroid-material.jpg)}
+.layer-choice:has([data-layer=netzhaut]) .layer-arc{background-image:url(assets/retina-material.jpg)}
+@media(max-width:700px){
+ .optical-graphic{padding:0}.experiment-controls{border-left:0;padding:0}.experiment-surface{padding-top:0}
+ .light-stage{grid-template-columns:1fr 1fr;gap:8px;min-height:0;align-items:center}.scene-window{aspect-ratio:1;min-height:0}.scene-label{font-size:.73rem;bottom:4px;left:4px;padding:4px;line-height:1.1}.iris-eye canvas{max-height:220px}.iris-eye p{font-size:.83rem}
+ .signal-diagram{padding:12px 0;gap:4px}.signal-diagram .unit{gap:4px}.signal-diagram .unit strong{font-size:.91rem}.signal-diagram .unit p{font-size:.79rem;line-height:1.25}
+ .signal-photo{aspect-ratio:.86}.signal-photo img{max-height:160px}.signal-diagram .signal-arrow{width:18px;height:24px;font-size:1.1rem;align-self:start;margin-top:48px}
 }
+.iris-eye canvas{mask-image:radial-gradient(ellipse at 50% 49%,#000 60%,transparent 77%);-webkit-mask-image:radial-gradient(ellipse at 50% 49%,#000 60%,transparent 77%)}
+.brain-photo img,.retina-photo img{mask-image:radial-gradient(ellipse,#000 66%,transparent 78%);-webkit-mask-image:radial-gradient(ellipse,#000 66%,transparent 78%)}
+.retina-photo img{object-fit:contain}
+.signal-diagram .light-controls{align-items:center}
+@media(max-width:700px){
+ .light-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+ .light-controls>button{width:100%;height:44px;min-width:0;padding:4px 8px;font-size:.86rem}
+ .light-controls>button.primary{grid-column:1/-1}
+ .light-controls>.choices{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+ .meter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .meter-row>div{min-width:0}
+ .meter-row strong{font-size:.84rem;overflow-wrap:anywhere}
+}
+@media(max-width:700px){.meter-row strong{display:block;min-height:40px;line-height:1.25;overflow-wrap:normal;hyphens:manual}}
+/* The retinal inset is a marked magnified view, not a second anatomical structure. */
+#optics-svg .inset-title,#optics-svg .inset-small{paint-order:stroke;stroke:#fff8e9;stroke-width:2px;stroke-linejoin:round}
+@media(max-width:700px){#optics-svg .inset-title{font-size:23px}#optics-svg .inset-small{font-size:20px}}
 
-/* 3D-projizierte Anatomie-Pins: im Standardmodus dezente Glaspunkte, Text bei Hover/Klick */
-.eye-pin {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: auto;
-  appearance: none;
-  border: 1px solid rgba(182, 216, 248, 0.26);
-  background: rgba(12, 21, 34, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #e4effa;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 7px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  will-change: transform;
-  margin-left: -10px;
-  margin-top: -12px;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, padding 0.16s ease;
-}
-
-.eye-pin__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(226, 238, 252, 0.88);
-  flex-shrink: 0;
-  box-shadow: 0 0 6px rgba(10, 18, 30, 0.75);
-}
-
-.eye-pin--interactive {
-  border-color: rgba(103, 210, 255, 0.56);
-  color: #eaf8ff;
-}
-
-.eye-pin--interactive .eye-pin__dot {
-  background: var(--accent-cyan);
-  box-shadow: 0 0 9px rgba(103, 210, 255, 0.95);
-}
-
-/* Kompakter Punkt-Modus: ruhiges Auge ohne Textsalat, großes unsichtbares Touch-Target */
-.eye-pin.is-compact {
-  padding: 0;
-  width: 24px;
-  height: 24px;
-  justify-content: center;
-  margin-left: -12px;
-  margin-top: -12px;
-  background: rgba(14, 24, 38, 0.36);
-  border-color: rgba(206, 228, 250, 0.34);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-}
-
-.eye-pin.is-compact .eye-pin__label {
-  display: none;
-}
-
-.eye-pin.is-compact.eye-pin--interactive {
-  background: rgba(24, 72, 110, 0.44);
-  border-color: rgba(103, 210, 255, 0.72);
-}
-
-/* Bei Hover auf kompakten Punkt klappt der Name sofort sauber auf */
-.eye-pin.is-compact:hover {
-  width: auto;
-  height: auto;
-  padding: 4px 10px 4px 7px;
-  margin-left: -10px;
-  margin-top: -12px;
-  background: rgba(18, 36, 58, 0.9);
-  border-color: rgba(114, 206, 255, 0.78);
-  z-index: 5;
-}
-
-.eye-pin.is-compact:hover .eye-pin__label {
-  display: inline;
-}
-
-.eye-pin:hover,
-.eye-pin.is-hovered,
-.eye-pin.is-selected {
-  background: rgba(20, 40, 64, 0.92);
-  border-color: rgba(114, 206, 255, 0.8);
-  color: #ffffff;
-  z-index: 6;
-}
-
-/* Sek-II Physik-Marker */
-.physics-pin {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--pin-color, #e0aaff);
-  background: rgba(11, 18, 30, 0.82);
-  border: 1px solid color-mix(in srgb, var(--pin-color, #e0aaff) 58%, transparent);
-  padding: 2px 7px;
-  border-radius: 6px;
-  white-space: nowrap;
-  will-change: transform;
-}
+/* External comparison image: no third differently sized house in the result. */
+#optics-svg .image-label,#optics-svg .image-label-small{paint-order:stroke;stroke:#fff8e9;stroke-width:1.6px;stroke-linejoin:round}
+@media(max-width:700px){#optics-svg .anatomy-optic-labels{display:none}#optics-svg .image-label{font-size:20px}#optics-svg .image-label-small{font-size:18px}.retina-result{display:grid;grid-template-columns:1fr;gap:4px}}

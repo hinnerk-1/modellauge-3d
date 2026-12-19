@@ -40,9 +40,9 @@
 .signal-active .cell-photo{outline:2px solid #d0a354;outline-offset:3px;border-radius:12px;background:#ffe5a133}
 .signal-active .signal-arrow.neural{background:#466d84;color:white}
 .layer-arc{height:20px;box-shadow:inset 0 1px 3px #fff9,inset 0 -3px 5px #58391f66;background-size:cover;background-position:center}
-.layer-choice:has([data-layer=lederhaut]) .layer-arc{background-image:url(assets/sclera-material.jpg)}
-.layer-choice:has([data-layer=aderhaut]) .layer-arc{background-image:url(assets/choroid-material.jpg)}
-.layer-choice:has([data-layer=netzhaut]) .layer-arc{background-image:url(assets/retina-material.jpg)}
+.layer-choice[data-layer=lederhaut] .layer-arc{background-image:url(assets/sclera-material.jpg)}
+.layer-choice[data-layer=aderhaut] .layer-arc{background-image:url(assets/choroid-material.jpg)}
+.layer-choice[data-layer=netzhaut] .layer-arc{background-image:url(assets/retina-material.jpg)}
 @media(max-width:700px){
  .optical-graphic{padding:0}.experiment-controls{border-left:0;padding:0}.experiment-surface{padding-top:0}
  .light-stage{grid-template-columns:1fr 1fr;gap:8px;min-height:0;align-items:center}.scene-window{aspect-ratio:1;min-height:0}.scene-label{font-size:.73rem;bottom:4px;left:4px;padding:4px;line-height:1.1}.iris-eye canvas{max-height:220px}.iris-eye p{font-size:.83rem}
@@ -71,3 +71,11 @@
 #optics-svg .image-label,#optics-svg .image-label-small{paint-order:stroke;stroke:#fff8e9;stroke-width:1.6px;stroke-linejoin:round}
 @media(max-width:700px){#optics-svg .anatomy-optic-labels{display:none}#optics-svg .image-label{font-size:20px}#optics-svg .image-label-small{font-size:18px}.retina-result{display:grid;grid-template-columns:1fr;gap:4px}}
 .predict-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.predict-options:empty{display:none}
+
+.layer-choice{width:100%;grid-template-columns:1fr;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 8px;margin-bottom:4px;color:var(--ink);font:inherit;font-weight:650}
+.layer-choice[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#fffaf4}
+.stage-info{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:min(380px,80%);z-index:2}
+.stage-info button{order:2;width:44px;height:44px;padding:0;border-radius:50%;font:italic 700 1.3rem Georgia,serif;background:#fffaf4;color:var(--deep);border:1px solid var(--teal)}
+.stage-info p{order:1;margin:0;background:#fffaf4;border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:.9rem;box-shadow:0 6px 16px #63493122}
+.stage-info p[hidden]{display:none}
+@media(max-width:700px){.stage-info p{font-size:.78rem;padding:6px 8px}}

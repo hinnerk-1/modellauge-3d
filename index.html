@@ -9,21 +9,19 @@
 <section id="anatomy" class="view">
   <div class="museum">
     <div id="anatomy-stage" class="anatomy-stage">
-      <img id="specimen-image" src="assets/praeparat.jpg" alt="Plastische anatomische Illustration des menschlichen Auges im Schnitt" draggable="false"><canvas id="eye-canvas" aria-label="Räumliches Modell des menschlichen Auges"></canvas>
+      <img id="specimen-image" src="assets/praeparat-schnitt.jpg" alt="Illustration des menschlichen Auges im Längsschnitt" draggable="false">
       <svg id="leaders" aria-hidden="true"></svg><div id="pin-layer" class="pin-layer"></div>
-      <div id="fallback" hidden><svg viewBox="0 0 360 260" role="img" aria-label="Vereinfachter Augenschnitt"><defs><linearGradient id="glass"><stop stop-color="#c1e3e7"/><stop offset="1" stop-color="#eff8f6"/></linearGradient></defs><path d="M75 77Q97 25 192 22Q292 30 302 124Q300 220 202 237Q95 239 70 176" fill="#efe2c7" stroke="#887863" stroke-width="3"/><path d="M83 80Q102 36 192 35Q285 38 288 125Q285 208 200 223Q104 224 80 174" fill="#a34c3b"/><path d="M88 85Q109 46 190 44Q274 46 275 125Q274 201 198 214Q111 215 89 170" fill="#edb45f"/><path d="M95 92Q122 55 189 54Q265 57 267 125Q266 192 197 205Q118 207 94 163" fill="#fbf4e3"/><path d="M75 77Q28 130 70 176Q90 150 89 130Q89 104 75 77" fill="url(#glass)" stroke="#77aeb2" stroke-width="2"/><path d="M91 80L99 115M91 177L99 143" stroke="#377c73" stroke-width="11"/><ellipse cx="116" cy="129" rx="15" ry="38" fill="#93c9d8" stroke="#4c8f9d" stroke-width="2"/><path d="M285 144L350 165L346 188L291 171" fill="#d7bb85" stroke="#a88652" stroke-width="2"/></svg><p>Vereinfachter Schnitt – WebGL ist auf diesem Gerät nicht verfügbar.</p></div>
-      <div class="stage-hint" id="stage-hint">Modell berühren, um Strukturen zu entdecken</div>
-      <div class="stage-tools"><button id="turn-left" aria-label="Präparat nach links drehen">‹</button><button id="turn-right" aria-label="Präparat nach rechts drehen">›</button></div>
+      <div class="stage-hint" id="stage-hint">Illustration · Bestandteil antippen</div>
+      <div class="stage-info" id="stage-info" hidden><button id="stage-info-toggle" aria-expanded="false" aria-controls="stage-info-text" aria-label="Hinweis zur Darstellung">i</button><p id="stage-info-text" hidden></p></div>
     </div>
     <aside class="layers" aria-label="Augenhäute">
-      <h2>Schichten freilegen</h2>
-      <p>Wähle, welche Haut sichtbar bleiben soll. Das 3D-Modell zeigt die Schichten.</p>
+      <h2>Die drei Augenhäute</h2>
+      <p>Von außen nach innen. Tippe eine Haut an, um sie in der Schichtenansicht zu sehen.</p>
       <div id="layer-options"></div>
-      <button id="restore-layers" class="quiet">Alle zeigen</button>
     </aside>
   </div>
   <div class="specimen-foot">
-    <div class="segments" role="group" aria-label="Modellansicht"><button data-view="specimen" aria-pressed="true">Präparat</button><button data-view="cut">3D-Schnitt</button><button data-view="outside">Außen</button><button data-view="layers">Schichten</button></div>
+    <div class="segments" role="group" aria-label="Modellansicht"><button data-view="specimen" aria-pressed="true">Schnitt</button><button data-view="outside">Außen</button><button data-view="layers">Schichten</button></div>
     <div class="specimen-info"><div id="structure-color"></div><div><h2 id="structure-title">Netzhaut</h2><p id="structure-info">Hier wandeln Sinneszellen Licht in Signale um.</p></div><button id="structure-explore" class="primary">Untersuchen</button></div>
   </div>
   <div class="structure-picker"><label for="structure-select">Bestandteil auswählen</label><select id="structure-select"></select><button id="anatomy-quiz">Stimmt das?</button></div>
@@ -41,7 +39,7 @@
 </section>
 <section id="quiz-panel" class="quiz-panel" hidden aria-labelledby="quiz-title"><div class="lesson-head"><h2 id="quiz-title">Stimmt das?</h2><button id="close-quiz">Schließen</button></div><p id="quiz-statement"></p><div id="quiz-answers" class="quiz-answers"></div><p id="quiz-feedback" role="status"></p><button id="quiz-next" hidden>Weiter</button></section>
 <footer><button id="limits" class="quiet">Modellgrenzen</button><span>Biologie · Physik · Sekundarstufe I</span><button id="next-lesson" class="primary">Weiter zum Lichtweg</button></footer>
-<dialog id="limits-dialog"><h2>Was das Modell vereinfacht</h2><ul><li>Farben, Gewebedicken und Schichtfreilegung dienen der Orientierung. Das Präparat zeigt eine schematische Anatomie.</li><li>Der Funktionsschnitt rechnet mit zwei idealisierten, dünnen Brechebenen und einer ebenen, lokalen Netzhaut. Abstände außerhalb des Auges sind grafisch gestaucht. Bildgröße auf der Netzhaut und der Abstand der Treffpunkte von der Netzhaut sind stark überhöht gezeichnet, damit man sie sieht; die Rechnung verwendet Millimeter.</li><li>Das Modellhaus ist in der Rechnung 8 mm hoch. Das Bild rechts neben dem Auge ist zum Orientierungsvergleich auf dieselbe sichtbare Größe vergrößert. Der Pfeil zeigt den Bildort auf der Netzhaut; seine Unschärfe folgt den berechneten Strahlen, wird aber grafisch begrenzt. Beugung, Aberration, beide Augen und individuelle Unterschiede fehlen.</li><li>Adaptation wird im Zeitraffer qualitativ simuliert. Ein Seheindruck ist keine Abbildung der neuronalen Verarbeitung.</li><li>Kein medizinischer Sehtest und keine Ermittlung einer Brillenstärke.</li></ul><button id="close-limits" class="primary">Verstanden</button></dialog>
+<dialog id="limits-dialog"><h2>Was das Modell vereinfacht</h2><ul><li>Schnitt, Außenansicht und Schichten sind KI-erzeugte Illustrationen derselben Serie, keine Fotos oder Messaufnahmen. Farben und Gewebedicken dienen der Orientierung. Wo eine Ansicht etwas übertreibt oder vereinfacht, steht ein Hinweis (i) am Bild.</li><li>Der Funktionsschnitt rechnet mit zwei idealisierten, dünnen Brechebenen und einer ebenen, lokalen Netzhaut. Abstände außerhalb des Auges sind grafisch gestaucht. Bildgröße auf der Netzhaut und der Abstand der Treffpunkte von der Netzhaut sind stark überhöht gezeichnet, damit man sie sieht; die Rechnung verwendet Millimeter.</li><li>Das Modellhaus ist in der Rechnung 8 mm hoch. Das Bild rechts neben dem Auge ist zum Orientierungsvergleich auf dieselbe sichtbare Größe vergrößert. Der Pfeil zeigt den Bildort auf der Netzhaut; seine Unschärfe folgt den berechneten Strahlen, wird aber grafisch begrenzt. Beugung, Aberration, beide Augen und individuelle Unterschiede fehlen.</li><li>Adaptation wird im Zeitraffer qualitativ simuliert. Ein Seheindruck ist keine Abbildung der neuronalen Verarbeitung.</li><li>Kein medizinischer Sehtest und keine Ermittlung einer Brillenstärke.</li></ul><button id="close-limits" class="primary">Verstanden</button></dialog>
 </main>
-<script src="vendor/three.min.js"></script><script type="module" src="main.js"></script>
+<script type="module" src="main.js"></script>
 </body></html>

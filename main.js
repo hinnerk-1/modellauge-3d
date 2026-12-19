@@ -1,4 +1,4 @@
-import {initAnatomy,STRUCTURES,STRUCT} from './src/anatomy.js';
+import {initAnatomy,STRUCTURES,STRUCT,VIEWS,viewFor} from './src/anatomy.js';
 import {solve,EYES} from './src/optical-model.mjs';
 import {drawOptics,renderRetina,distanceLabel} from './src/optical-view.js';
 import {lensMechanism} from './src/specimen-art.js';
@@ -41,25 +41,21 @@ function paintObservation(){
 function attempt(){if(!guess||tried)return;tried=true;paintObservation();draw()}
 for(const st of STRUCTURES){const option=document.createElement('option');option.value=st.id;option.textContent=st.name;$('structure-select').append(option)}
 for(const id of ['lederhaut','aderhaut','netzhaut']){
- const st=STRUCT(id);let l=document.createElement('label');l.className='layer-choice';l.innerHTML=`<span>${st.name}<span class="layer-arc" style="--layer-color:${st.color}"></span></span><input type="checkbox" checked data-layer="${id}" aria-label="${st.name} anzeigen">`;$('layer-options').append(l);
- l.querySelector('input').addEventListener('change',e=>{if(view!=='layers')setView('layers',false);anatomy.layer(id,e.target.checked);if(!e.target.checked&&selected===id){selectStructure(id==='netzhaut'?'glaskoerper':'netzhaut')}})
+ const st=STRUCT(id),b=document.createElement('button');b.type='button';b.className='layer-choice';b.dataset.layer=id;b.innerHTML=`<span>${st.name}<span class="layer-arc" style="--layer-color:${st.color}"></span></span>`;
+ b.onclick=()=>{setView('layers');selectStructure(id)};$('layer-options').append(b);
 }
 function selectStructure(id){
- selected=id;const st=STRUCT(id);if(view==='outside'&&!['hornhaut','iris','pupille','lederhaut','sehnerv'].includes(id))setView('cut');anatomy.select(id);$('structure-title').textContent=st.name;$('structure-info').textContent=st.desc;$('structure-color').style.background=st.color;$('structure-select').value=id;
+ selected=id;const st=STRUCT(id);const v=viewFor(id,view);if(v!==view)setView(v);anatomy.select(id);document.querySelectorAll('[data-layer]').forEach(b=>setPress(b,b.dataset.layer===id));$('structure-title').textContent=st.name;$('structure-info').textContent=st.desc;$('structure-color').style.background=st.color;$('structure-select').value=id;
  const explore=$('structure-explore');explore.textContent=st.lesson==='anatomy'?'Schichten zeigen':'Untersuchen';explore.onclick=()=>st.lesson==='anatomy'?setView('layers'):go(st.lesson);
 }
-function setView(v,reset=true){
- if(reset||view!==v)anatomy.view(v);view=v;document.querySelector('.museum').dataset.view=v;document.querySelectorAll('[data-view]').forEach(b=>setPress(b,b.dataset.view===v));
- if(reset){$('layer-options').querySelectorAll('input').forEach(e=>e.checked=true)}
- if(v==='specimen')$('stage-hint').textContent='Illustration · Strukturen antippen · 3D-Schnitt zum Drehen';
- else if(v==='outside')$('stage-hint').textContent='Außenansicht · nutze die Pfeile zum Drehen';
- else if(v==='layers')$('stage-hint').textContent='Schalen auseinandergezogen · vereinfacht';
- else $('stage-hint').textContent='Antippen zum Erkunden · Pfeile zum Drehen';
+function setView(v){
+ view=v;anatomy.view(v);document.querySelector('.museum').dataset.view=v;document.querySelectorAll('[data-view]').forEach(b=>setPress(b,b.dataset.view===v));
+ $('stage-hint').textContent=VIEWS[v].hint;closeInfo();
 }
+function closeInfo(){$('stage-info-text').hidden=true;$('stage-info-toggle').setAttribute('aria-expanded','false')}
+$('stage-info-toggle').onclick=()=>{const open=$('stage-info-text').hidden;$('stage-info-text').hidden=!open;$('stage-info-toggle').setAttribute('aria-expanded',String(open))};
 $('structure-select').onchange=e=>selectStructure(e.target.value);
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
-$('turn-left').onclick=()=>anatomy.turn(-1);$('turn-right').onclick=()=>anatomy.turn(1);
-$('restore-layers').onclick=()=>{anatomy.restore();document.querySelectorAll('[data-layer]').forEach(e=>e.checked=true)};
 function closeLearn(){ $('lesson-nav').hidden=true;$('learn').setAttribute('aria-expanded','false')}
 $('learn').onclick=()=>{const v=$('lesson-nav').hidden;$('lesson-nav').hidden=!v;$('learn').setAttribute('aria-expanded',String(v))};
 $('close-learn').onclick=closeLearn;
@@ -77,9 +73,9 @@ function go(id){
 }
 $('next-lesson').onclick=()=>go(lessons[(lessons.findIndex(x=>x.id===lesson)+1)%lessons.length].id);
 $('back-anatomy').onclick=()=>go('anatomy');
-$('reset').onclick=()=>{if(lesson==='anatomy'){setView('specimen');selectStructure('netzhaut');anatomy.restore();closeQuiz()}else go(lesson)};
+$('reset').onclick=()=>{if(lesson==='anatomy'){setView('specimen');selectStructure('netzhaut');closeQuiz()}else go(lesson)};
 $('limits').onclick=()=>$('limits-dialog').showModal();$('close-limits').onclick=()=>$('limits-dialog').close();
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLearn();closeQuiz()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLearn();closeQuiz();closeInfo()}});
 
 const distanceToSlider=d=>Math.round(Math.log(d/200)/Math.log(5000/200)*100);
 const sliderToDistance=v=>Math.round(200*Math.pow(25,v/100));
@@ -141,7 +137,7 @@ function updateLight(){
 }
 function startAdaptation(){timer=setInterval(()=>{if(paused||lesson!=='brightness')return;let pTar=bright?2.5:7,aTar=bright?1:0;pupil+=(pTar-pupil)*.23;adapt+=(aTar-adapt)*(bright?.04:.012);updateLight()},100)}
 function renderSignals(){
- $('signal-experiment').innerHTML=`<div class="signal-diagram"><div class="unit"><div class="signal-photo retina-photo"><img src="assets/praeparat.jpg" alt="Netzhaut im anatomischen Präparat"><span class="retina-target" aria-hidden="true"></span></div><strong>Netzhaut</strong><p>Licht trifft auf Sinneszellen</p></div><span class="signal-arrow" aria-hidden="true">›</span><div class="unit"><div class="signal-photo cell-photo"><img id="cell-image" src="assets/cones.jpg" alt="Vergrößerte, modellhafte Zapfen"></div><strong id="cell-label">Zapfen</strong><p id="cell-desc">Farben und feine Details</p></div><span class="signal-arrow neural" aria-hidden="true">›</span><div class="unit"><div class="signal-photo brain-photo"><img src="assets/brain.jpg" alt="Anatomisches Gehirnpräparat"></div><strong>Sehnerv und Gehirn</strong><p>Neuronale Signale werden verarbeitet</p></div></div><div class="light-controls">${choices('cell-choice',[['cones','Zapfen'],['rods','Stäbchen']],cell)}<button id="signal-flash" class="primary">Lichtreiz auslösen</button></div><p id="signal-feedback" role="status">Die Lichtrezeptoren reagieren auf das einfallende Licht.</p><div class="blind-card"><h2>Finde deinen blinden Fleck</h2><p>Schließe dein linkes Auge. Halte das Gerät etwa eine Armlänge entfernt, fixiere mit dem rechten Auge das Kreuz und führe es langsam näher. Verändere bei Bedarf den Abstand des Punktes.</p><div class="blind-track"><span id="blind-cross">+</span><span id="blind-dot"></span></div>${field('blind-slide','Punktabstand',60,25,85,1,'variabel')}<p>Verschwindet der Punkt kurz? Falls nicht, ändere den Abstand. Kein medizinischer Sehtest.</p></div>`;
+ $('signal-experiment').innerHTML=`<div class="signal-diagram"><div class="unit"><div class="signal-photo retina-photo"><img src="assets/praeparat-schnitt.jpg" alt="Netzhaut im anatomischen Präparat"><span class="retina-target" aria-hidden="true"></span></div><strong>Netzhaut</strong><p>Licht trifft auf Sinneszellen</p></div><span class="signal-arrow" aria-hidden="true">›</span><div class="unit"><div class="signal-photo cell-photo"><img id="cell-image" src="assets/cones.jpg" alt="Vergrößerte, modellhafte Zapfen"></div><strong id="cell-label">Zapfen</strong><p id="cell-desc">Farben und feine Details</p></div><span class="signal-arrow neural" aria-hidden="true">›</span><div class="unit"><div class="signal-photo brain-photo"><img src="assets/brain.jpg" alt="Anatomisches Gehirnpräparat"></div><strong>Sehnerv und Gehirn</strong><p>Neuronale Signale werden verarbeitet</p></div></div><div class="light-controls">${choices('cell-choice',[['cones','Zapfen'],['rods','Stäbchen']],cell)}<button id="signal-flash" class="primary">Lichtreiz auslösen</button></div><p id="signal-feedback" role="status">Die Lichtrezeptoren reagieren auf das einfallende Licht.</p><div class="blind-card"><h2>Finde deinen blinden Fleck</h2><p>Schließe dein linkes Auge. Halte das Gerät etwa eine Armlänge entfernt, fixiere mit dem rechten Auge das Kreuz und führe es langsam näher. Verändere bei Bedarf den Abstand des Punktes.</p><div class="blind-track"><span id="blind-cross">+</span><span id="blind-dot"></span></div>${field('blind-slide','Punktabstand',60,25,85,1,'variabel')}<p>Verschwindet der Punkt kurz? Falls nicht, ändere den Abstand. Kein medizinischer Sehtest.</p></div>`;
  $('cell-choice').querySelectorAll('button').forEach(b=>b.onclick=()=>{cell=b.dataset.choice;$('cell-choice').querySelectorAll('button').forEach(x=>setPress(x,x===b));showCell()});
  $('signal-flash').onclick=()=>{document.querySelector('.signal-diagram').classList.add('signal-active');$('signal-feedback').textContent=cell==='cones'?'Zapfen reagieren bei ausreichendem Licht. Über weitere Netzhautzellen verändern sich die Signale der Ganglienzellen.':'Stäbchen sind bei schwachem Licht besonders empfindlich. Die Information wird in der Netzhaut gebündelt und im Sehnerv weitergeleitet.';$('signal-feedback').style.background='#e2ede6';$('signal-feedback').style.padding='8px'};
  $('blind-slide').oninput=e=>{$('blind-dot').style.left=e.target.value+'%'};

@@ -28,6 +28,18 @@ function invertedHouse(o,light,prefix,x,y,scale){
  return `<g transform="translate(${x} ${y})"><defs><filter id="${prefix}Blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="${blur.toFixed(3)}"/></filter></defs>
  <g filter="url(#${prefix}Blur)"><g transform="rotate(${angle}) scale(${scale})">${houseGlyph()}</g></g></g>`
 }
+// Texturen werden als Daten eingebettet, weil ein Bild aus SVG keine weiteren Dateien nachladen darf.
+const TEXTURES=['sclera-material','choroid-material','retina-material','nerve-material'];
+let texData=null,texLoading=null,bgUrl=null;
+function loadTextures(){
+ return texLoading||(texLoading=Promise.all(TEXTURES.map(n=>fetch('assets/'+n+'.jpg').then(r=>r.blob()).then(b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok([n,f.result]);f.readAsDataURL(b)})))).then(list=>{texData=Object.fromEntries(list);document.dispatchEvent(new Event('optics-ready'))}));
+}
+function paintBackground(img,markup){
+ if(!texData){loadTextures();return false}
+ const doc='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 390" width="1520" height="780">'+markup.replace(/assets\/([\w-]+)\.jpg/g,(m,n)=>texData[n]||m)+'</svg>';
+ const url=URL.createObjectURL(new Blob([doc],{type:'image/svg+xml'})),next=new Image();
+ next.onload=()=>{img.src=url;if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=url};next.src=url;return true;
+}
 // Lage des Hauses in der Grafik: 20 cm ganz rechts, 5 m ganz links (logarithmisch).
 export const HOUSE_X=[40,140];
 export const houseX=d=>HOUSE_X[0]+(HOUSE_X[1]-HOUSE_X[0])*(1-Math.log(d/200)/Math.log(25));
@@ -43,8 +55,11 @@ export function drawOptics(svg,s,lesson){
  const rX=toX(o.axial),L=toX(4),pX=toX(3),pHalf=o.pupil/2*k,thick=8+o.accommodation*1.35;
  // Das gemalte Auge ist aufwendig (Filter, Texturen): nur neu zeichnen, wenn sich Linse oder Augenlänge ändern.
  const key=[rX,Math.round(thick*2)/2,pHalf].join('|');
- if(!svg.querySelector('#optic-spec')){svg.innerHTML='<g id="optic-spec"></g><g id="optic-dyn"></g>';svg.dataset.spec=''}
- if(svg.dataset.spec!==key){svg.querySelector('#optic-spec').innerHTML=opticalSpecimen({cornea,rX,L,pX,pHalf,cy,thick:Math.round(thick*2)/2});svg.dataset.spec=key}
+ // Eigene, darunterliegende Grafik: Sie bleibt beim Ziehen unverändert und wird nicht bei jedem Bild neu gemalt.
+ // Das gemalte Auge wird einmal zu einem fertigen Bild umgewandelt; beim Ziehen wird nur noch das Bild eingeblendet.
+ const bg=document.getElementById('optics-bg');
+ if(!svg.querySelector('#optic-dyn')){svg.innerHTML='<g id="optic-dyn"></g>';bg.dataset.spec=''}
+ if(bg.dataset.spec!==key&&paintBackground(bg,opticalSpecimen({cornea,rX,L,pX,pHalf,cy,thick:Math.round(thick*2)/2})))bg.dataset.spec=key;
  const all=[];
  all.push(`<defs><linearGradient id="lGlass"><stop stop-color="#679da9"/><stop offset=".25" stop-color="#e4f2ee"/><stop offset=".69" stop-color="#a6cdd5"/><stop offset="1" stop-color="#507c89"/></linearGradient>
  <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#82643f"/></marker>

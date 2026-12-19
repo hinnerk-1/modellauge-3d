@@ -92,10 +92,12 @@
 .optical-graphic{padding:4px 0 0}
 .observation{padding-top:8px;padding-bottom:8px}.observation h2{font-size:1.1rem;margin:0}
 footer{padding-top:8px;padding-bottom:8px}
-.light-stage{min-height:0}.scene-window{max-height:calc(100vh - 330px);aspect-ratio:auto}.iris-eye canvas{max-height:calc(100vh - 380px)}
+.light-stage{min-height:0}.scene-window{max-height:calc(100vh - 330px);aspect-ratio:1.35}.iris-eye canvas{max-height:calc(100vh - 380px)}
 .signal-photo img{max-height:calc(100vh - 470px)}
 @media(max-width:700px){.top{flex-wrap:wrap;gap:8px}.top-actions{justify-content:flex-start}#prev-lesson,#next-lesson{font-size:.85rem;padding-inline:10px}.anatomy-stage,.museum[data-view=specimen] .anatomy-stage{height:clamp(265px,40vh,380px)}#optics-svg{max-height:none}}
 .observation p{max-width:none}
 #optics-svg{max-height:calc(100vh - 330px)}.anatomy-stage,.museum[data-view=specimen] .anatomy-stage{height:clamp(300px,calc(100vh - 310px),760px)}
 @media(max-width:700px){#optics-svg{max-height:none}.anatomy-stage,.museum[data-view=specimen] .anatomy-stage{height:clamp(265px,40vh,380px)}#limits{font-size:.85rem}}
 @media(min-width:701px) and (max-height:820px){.experiment-controls #mechanic svg{max-height:96px}.experiment-controls .field{margin-bottom:4px}.retina-result{padding-top:6px}.retina-result h2{font-size:1.15rem;margin:0}.signal-photo img{max-height:calc(100vh - 500px)}.signal-diagram{padding:12px 0 8px}.iris-eye canvas{max-height:calc(100vh - 420px)}}
+@media(max-width:700px){.scene-window{aspect-ratio:1}}
+.scene-window{max-height:calc(100vh - 400px)}.iris-eye canvas{max-height:calc(100vh - 420px)}

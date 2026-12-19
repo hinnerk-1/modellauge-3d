@@ -21,7 +21,7 @@ export const STRUCT=(id)=>STRUCTURES.find(x=>x.id===id)||STRUCTURES[9];
 export function initAnatomy(onSelect) {
  const stage=document.getElementById('anatomy-stage');let canvas=document.getElementById('eye-canvas');const pins=document.getElementById('pin-layer'), leaders=document.getElementById('leaders');
  const specimen=document.getElementById('specimen-image');
- const anchors={hornhaut:[.171,.36],linse:[.38,.50],netzhaut:[.60,.32],sehnerv:[.858,.64],iris:[.275,.39],pupille:[.262,.51],lederhaut:[.54,.11],aderhaut:[.62,.14],ziliarmuskel:[.35,.24],zonulafasern:[.43,.33],glaskoerper:[.49,.53],blinder_fleck:[.71,.59],gelber_fleck:[.66,.47]};
+ const anchors={hornhaut:[.171,.36],linse:[.38,.50],netzhaut:[.60,.32],sehnerv:[.858,.64],iris:[.275,.39],pupille:[.262,.51],lederhaut:[.54,.11],aderhaut:[.62,.14],ziliarmuskel:[.35,.24],zonulafasern:[.43,.33],glaskoerper:[.49,.53],vorderkammer:[.215,.46],blinder_fleck:[.71,.59],gelber_fleck:[.66,.47]};
  const state={view:'specimen',selected:'netzhaut',rotation:0,hidden:new Set(),acc:0,pupil:.49,render:null};
  let renderer,eye,scene,camera,mirror,base=new Map(),raf;
  let available=false,software=false;
@@ -54,7 +54,7 @@ export function initAnatomy(onSelect) {
  }catch(e){console.warn('3D-Fallback:',e);stage.classList.add('fallback-active');document.getElementById('fallback').hidden=false;canvas.hidden=true}
  const pinDefs=[['hornhaut',.02,.16],['linse',.02,.53],['netzhaut',.77,.16],['sehnerv',.79,.65]];
  const pinEls=new Map();
- for(const [id] of pinDefs){const b=document.createElement('button');b.textContent=STRUCT(id).name;b.type='button';b.dataset.structure=id;b.addEventListener('click',()=>onSelect(id));pins.append(b);pinEls.set(id,b)}
+ for(const {id} of STRUCTURES){const b=document.createElement('button');b.textContent=STRUCT(id).name;b.type='button';b.dataset.structure=id;b.addEventListener('click',()=>onSelect(id));b.hidden=true;pins.append(b);pinEls.set(id,b)}
  const layerObjects=()=>eye?.root.children.filter(o=>['lederhaut','aderhaut','netzhaut'].includes(o.name))||[];
  function configure(){
   if(!available)return;
@@ -81,7 +81,9 @@ export function initAnatomy(onSelect) {
   if(isSpecimen){
    let ratio=1.5,iw=Math.min(w,h*ratio),ih=iw/ratio,ox=(w-iw)/2,oy=(h-ih)/2;
    leaders.setAttribute('viewBox',`0 0 ${w} ${h}`);leaders.innerHTML='';
-   for(const [id,x,y] of pinDefs){const el=pinEls.get(id);el.hidden=false;el.classList.toggle('selected',state.selected===id);el.style.top=(y*h)+'px';el.style.left=Math.min(x*w,w-el.offsetWidth-2)+'px';const [fx,fy]=anchors[id];let px=ox+fx*iw,py=oy+fy*ih;let bx=x<.5?el.offsetLeft+el.offsetWidth:el.offsetLeft,by=el.offsetTop+el.offsetHeight/2;const c=id===state.selected?'#096e69':'#433d35';leaders.insertAdjacentHTML('beforeend',`<path d="M${bx},${by} L${(bx+px)/2},${by} L${px},${py}" stroke="${c}" stroke-width="1.7" fill="none"/><circle cx="${px}" cy="${py}" r="4" fill="${c}" stroke="#fff9ee" stroke-width="2"/>`)}
+   for(const el of pinEls.values())el.hidden=true;
+   const sel=anchors[state.selected]||[0,0];
+   for(const [id,x,y] of withSelected(pinDefs,...sel)){const el=pinEls.get(id);place(el,x,y,w);const [fx,fy]=anchors[id];mark(id,el,x,ox+fx*iw,oy+fy*ih)}
    return;
   }
   if(!available)return;
@@ -91,24 +93,34 @@ export function initAnatomy(onSelect) {
   const distance=Math.max(8.7,3.8/(Math.tan(Math.PI/10)*Math.max(aspect,.65)))* (state.view==='layers'?1.12:1);
   camera.position.set(target.x+Math.sin(angle)*distance,1.05,Math.cos(angle)*distance);camera.lookAt(target);
   renderer.render(scene,camera);
-  const defs=state.view==='outside'?[['hornhaut',.01,.22],['iris',.02,.55],['lederhaut',.77,.15],['sehnerv',.76,.66]]:pinDefs;
-  for(const [id,b] of pinEls){b.hidden=!defs.some(k=>k[0]===id)||state.hidden.has(id)}
   leaders.setAttribute('viewBox',`0 0 ${w} ${h}`);leaders.innerHTML='';
-  if(state.view==='outside'){for(const el of pinEls.values())el.hidden=true;return}
+  for(const el of pinEls.values())el.hidden=true;
+  const outside=state.view==='outside';
+  const project=id=>{
+   const v=new THREE.Vector3(...STRUCT(id).anchor);
+   if(outside)v.z=-Math.abs(v.z);
+   if(state.view==='layers'){const o=eye.root.getObjectByName(id);if(o&&layerObjects().includes(o))v.add(o.position)}
+   v.project(camera);return [(v.x+1)*w/2,(1-v.y)*h/2];
+  };
+  const [sx,sy]=project(state.selected);
+  const defs=withSelected(outside?[]:pinDefs,sx/w,sy/h);
   for(const [id,x,y] of defs){
    const el=pinEls.get(id);if(!el||state.hidden.has(id))continue;
-   el.hidden=false;el.classList.toggle('selected',state.selected===id);
-   let ax=x*w,ay=y*h;el.style.top=ay+'px';el.style.left=Math.min(ax,w-el.offsetWidth-2)+'px';
-   const v=new THREE.Vector3(...STRUCT(id).anchor);
-   if(state.view==='layers'){
-    let o=eye.root.getObjectByName(id);if(o&&layerObjects().includes(o))v.add(o.position);
-   }
-   v.project(camera);let px=(v.x+1)*w/2,py=(1-v.y)*h/2;
-   let bx=x<.5?el.offsetLeft+el.offsetWidth:el.offsetLeft,by=el.offsetTop+el.offsetHeight/2;
-   const color=id===state.selected?'#096e69':'#433d35';
-   leaders.insertAdjacentHTML('beforeend',`<path d="M${bx},${by} L${(bx+px)/2},${by} L${px},${py}" stroke="${color}" stroke-width="1.5" fill="none"/><circle cx="${px}" cy="${py}" r="4" fill="${color}" stroke="#fff9ee" stroke-width="2"/>`);
+   place(el,x,y,w);mark(id,el,x,...project(id));
   }
  }
+ // Die vier festen Schilder, dazu immer eines für die gewählte Struktur.
+ function withSelected(defs,ax,ay){
+  const id=state.selected;if(!STRUCTURES.some(s=>s.id===id)||defs.some(k=>k[0]===id))return defs;
+  return [...defs,[id,ax<.5?.02:.77,ay<.22?.02:ay<.62?.34:.84]];
+ }
+ function mark(id,el,x,px,py){
+  const on=id===state.selected,color=on?'#096e69':'#433d35';
+  el.classList.toggle('selected',on);
+  const bx=x<.5?el.offsetLeft+el.offsetWidth:el.offsetLeft,by=el.offsetTop+el.offsetHeight/2;
+  leaders.insertAdjacentHTML('beforeend',`<path d="M${bx},${by} L${(bx+px)/2},${by} L${px},${py}" stroke="${color}" stroke-width="${on?2.4:1.5}" fill="none"/><circle cx="${px}" cy="${py}" r="4" fill="${color}" stroke="#fff9ee" stroke-width="2"/>`+(on?`<circle data-marker="${id}" cx="${px}" cy="${py}" r="13" fill="none" stroke="#fff9ee" stroke-width="6"/><circle cx="${px}" cy="${py}" r="13" fill="none" stroke="#096e69" stroke-width="3"/>`:''));
+ }
+ function place(el,x,y,w){el.hidden=false;el.style.top=(y*el.parentElement.clientHeight)+'px';el.style.left=Math.max(0,Math.min(x*w,w-el.offsetWidth-2))+'px'}
  function update(){configure();render()}
  specimen.addEventListener('click',e=>{const box=specimen.getBoundingClientRect(),iw=Math.min(box.width,box.height*1.5),ih=iw/1.5,x=(e.clientX-box.left-(box.width-iw)/2)/iw,y=(e.clientY-box.top-(box.height-ih)/2)/ih;let pick=Object.entries(anchors).sort((a,b)=>Math.hypot(x-a[1][0],y-a[1][1])-Math.hypot(x-b[1][0],y-b[1][1]))[0];if(pick&&Math.hypot(x-pick[1][0],y-pick[1][1])<.17)onSelect(pick[0])});
  if(available){new ResizeObserver(resize).observe(stage);requestAnimationFrame(resize);

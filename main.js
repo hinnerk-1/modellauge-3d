@@ -16,13 +16,36 @@ const initial=()=>({eye:'normal',distance:5000,auto:true,accommodation:0,glass:0
 let optical=initial(),lesson='anatomy',selected='netzhaut',view='specimen',quizIndex=0,taskMode=false,bright=true,adapt=1,pupil=2.5,paused=false,cell='cones',timer=null;
 const anatomy=initAnatomy(selectStructure);
 function setPress(el,yes){el.setAttribute('aria-pressed',String(yes))}
+// Vermuten – Ausprobieren – Erklären: Die Erklärung erscheint erst nach Vermutung und eigenem Versuch.
+const PREDICT={
+ lightpath:{q:'Wie kommt das Bild des Hauses auf der Netzhaut an?',a:['Aufrecht','Auf dem Kopf','Als einzelner Punkt'],task:'Verfolge den Strahl vom Dach bis zur Netzhaut. Verschiebe dann das Haus oder schalte die Lampe aus.'},
+ focus:{q:'Das Haus kommt näher. Was passiert mit der Linse?',a:['Sie wird flacher','Sie wölbt sich stärker','Sie bleibt gleich'],task:'Stelle den Abstand auf „Nah“ oder ziehe das Haus zum Auge.'},
+ glasses:{q:'Ein Augapfel ist zu lang. Wo treffen sich die Strahlen eines fernen Gegenstands?',a:['Vor der Netzhaut','Auf der Netzhaut','Hinter der Netzhaut'],task:'Wähle beim Augenmodell „Kurzsichtig“.'},
+ brightness:{q:'Du schaltest das Licht aus. Was passt sich schneller an?',a:['Die Pupille','Die Netzhaut','Beide gleich schnell'],task:'Schalte das Licht aus und beobachte beide Balken.'},
+ signals:{q:'Siehst du mit einem Auge an jeder Stelle deines Blickfelds etwas?',a:['Ja, überall','Nein, es gibt eine Lücke'],task:'Mache unten den Test zum blinden Fleck.'}
+};
+let guess=null,tried=false,explanation='';
+function explain(text){explanation=text;paintObservation()}
+function paintObservation(){
+ const p=PREDICT[lesson];if(!p)return;
+ const title=!guess?'Erst vermuten':!tried?'Jetzt ausprobieren':'Beobachten und vergleichen';
+ const text=!guess?p.q:!tried?`Deine Vermutung: „${guess}“. ${p.task}`:`${explanation} Deine Vermutung war: „${guess}“.`;
+ if($('observation-title').textContent!==title)$('observation-title').textContent=title;
+ if($('observation-text').textContent!==text)$('observation-text').textContent=text;
+ const state=lesson+'|'+(!guess?'ask':lesson==='signals'&&!tried?'done':'none'),box=$('predict-options');
+ if(box.dataset.state===state)return;box.dataset.state=state;box.innerHTML='';
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;box.append(b)};
+ if(!guess)p.a.forEach(v=>button(v,()=>{guess=v;paintObservation();draw()}));
+ else if(lesson==='signals'&&!tried)button('Ich habe den Test gemacht',attempt);
+}
+function attempt(){if(!guess||tried)return;tried=true;paintObservation();draw()}
 for(const st of STRUCTURES){const option=document.createElement('option');option.value=st.id;option.textContent=st.name;$('structure-select').append(option)}
 for(const id of ['lederhaut','aderhaut','netzhaut']){
  const st=STRUCT(id);let l=document.createElement('label');l.className='layer-choice';l.innerHTML=`<span>${st.name}<span class="layer-arc" style="--layer-color:${st.color}"></span></span><input type="checkbox" checked data-layer="${id}" aria-label="${st.name} anzeigen">`;$('layer-options').append(l);
  l.querySelector('input').addEventListener('change',e=>{if(view!=='layers')setView('layers',false);anatomy.layer(id,e.target.checked);if(!e.target.checked&&selected===id){selectStructure(id==='netzhaut'?'glaskoerper':'netzhaut')}})
 }
 function selectStructure(id){
- selected=id;const st=STRUCT(id);anatomy.select(id);$('structure-title').textContent=st.name;$('structure-info').textContent=st.desc;$('structure-color').style.background=st.color;$('structure-select').value=id;
+ selected=id;const st=STRUCT(id);if(view==='outside'&&!['hornhaut','iris','pupille','lederhaut','sehnerv'].includes(id))setView('cut');anatomy.select(id);$('structure-title').textContent=st.name;$('structure-info').textContent=st.desc;$('structure-color').style.background=st.color;$('structure-select').value=id;
  const explore=$('structure-explore');explore.textContent=st.lesson==='anatomy'?'Schichten zeigen':'Untersuchen';explore.onclick=()=>st.lesson==='anatomy'?setView('layers'):go(st.lesson);
 }
 function setView(v,reset=true){
@@ -43,14 +66,14 @@ $('close-learn').onclick=closeLearn;
 lessons.forEach(l=>{let b=document.createElement('button');b.innerHTML=`${l.title}<span>${l.desc}</span>`;b.dataset.lesson=l.id;b.onclick=()=>go(l.id);$('lesson-list').append(b)});
 function setLessonHeader(l){$('question').textContent=l.question;$('subtitle').textContent=l.subtitle;$('experiment-category').textContent=l.title;$('next-lesson').textContent=l.id==='signals'?'Zurück zum Präparat':'Weiter: '+lessons[lessons.indexOf(l)+1].title;document.querySelectorAll('[data-lesson]').forEach(b=>setPress(b,b.dataset.lesson===l.id))}
 function go(id){
- const l=lessons.find(x=>x.id===id);if(!l)return;lesson=id;closeLearn();closeQuiz();quizIndex=0;taskMode=false;clearInterval(timer);timer=null;
+ const l=lessons.find(x=>x.id===id);if(!l)return;lesson=id;guess=null;tried=false;explanation='';$('predict-options').dataset.state='';closeLearn();closeQuiz();quizIndex=0;taskMode=false;clearInterval(timer);timer=null;
  $('anatomy').hidden=id!=='anatomy';$('experiment').hidden=id==='anatomy';$('optical-experiment').hidden=!['lightpath','focus','glasses'].includes(id);$('light-experiment').hidden=id!=='brightness';$('signal-experiment').hidden=id!=='signals';
  setLessonHeader(l);
  if(id==='anatomy'){requestAnimationFrame(()=>anatomy.refresh())}
- else if(['lightpath','focus','glasses'].includes(id)){optical=initial();if(id==='focus')optical.distance=400;renderOptControls();draw()}
+ else if(['lightpath','focus','glasses'].includes(id)){optical=initial();renderOptControls();draw()}
  else if(id==='brightness'){bright=true;pupil=2.5;adapt=1;paused=false;renderBrightness();startAdaptation()}
  else if(id==='signals'){cell='cones';renderSignals()}
- window.scrollTo({top:0,behavior:'auto'});
+ paintObservation();window.scrollTo({top:0,behavior:'auto'});
 }
 $('next-lesson').onclick=()=>go(lessons[(lessons.findIndex(x=>x.id===lesson)+1)%lessons.length].id);
 $('back-anatomy').onclick=()=>go('anatomy');
@@ -70,30 +93,31 @@ function renderOptControls(){
  if(lesson==='focus')out+=`<div class="field"><span class="field-title">Scharfstellung</span>${choices('auto',[['auto','Automatisch'],['manual','Manuell']],optical.auto?'auto':'manual')}</div><div id="manual-controls"${optical.auto?' hidden':''}>${field('accom','Linsenwölbung',optical.accommodation,0,10,.1,optical.accommodation.toFixed(1)+' dpt')}</div><div id="mechanic" class="field"></div>`;
  if(lesson==='glasses')out+=`<div class="field"><label for="eye-kind">Augenmodell</label><select id="eye-kind"><option value="normal">Normalsichtig</option><option value="myopia">Kurzsichtig</option><option value="hyperopia">Weitsichtig</option><option value="presbyopia">Altersweitsichtig</option></select></div><div class="field"><span class="field-title">Brillenglas vor das Auge setzen</span>${choices('glass-type',[['-','Minus'],['0','Ohne'],['+','Plus']],'0')}</div><div id="glass-control" hidden>${field('glass-strength','Brillenstärke',3,.5,6,.25,'3,0 dpt')}</div>`;
  $('optical-controls').innerHTML=out;
- const dist=$('distance');dist.oninput=e=>{optical.distance=sliderToDistance(Number(e.target.value));draw()};
- bindChoices('dist-presets',v=>{optical.distance=Number(v);$('distance').value=distanceToSlider(optical.distance)});
- bindChoices('lamp',v=>optical.lamp=v==='on');
- bindChoices('auto',v=>{const before=solve(optical).accommodation;optical.auto=v==='auto';optical.accommodation=before;$('accom').value=before;$('manual-controls').hidden=optical.auto});
- if($('accom'))$('accom').oninput=e=>{optical.accommodation=Number(e.target.value);draw()};
+ const dist=$('distance');dist.oninput=e=>{optical.distance=sliderToDistance(Number(e.target.value));if(lesson!=='glasses')attempt();draw()};
+ bindChoices('dist-presets',v=>{optical.distance=Number(v);$('distance').value=distanceToSlider(optical.distance);if(lesson!=='glasses')attempt()});
+ bindChoices('lamp',v=>{optical.lamp=v==='on';attempt()});
+ bindChoices('auto',v=>{const before=solve(optical).accommodation;optical.auto=v==='auto';optical.accommodation=before;$('accom').value=before;$('manual-controls').hidden=optical.auto;attempt()});
+ if($('accom'))$('accom').oninput=e=>{optical.accommodation=Number(e.target.value);attempt();draw()};
  if($('eye-kind')){$('eye-kind').value=optical.eye;$('eye-kind').onchange=e=>{
   optical.eye=e.target.value;optical.glass=0;optical.auto=optical.eye!=='hyperopia';optical.accommodation=0;
-  optical.distance=optical.eye==='presbyopia'?300:5000;dist.value=distanceToSlider(optical.distance);$('glass-control').hidden=true;$('glass-type').querySelectorAll('button').forEach(b=>setPress(b,b.dataset.choice==='0'));draw()
+  optical.distance=optical.eye==='presbyopia'?300:5000;dist.value=distanceToSlider(optical.distance);$('glass-control').hidden=true;$('glass-type').querySelectorAll('button').forEach(b=>setPress(b,b.dataset.choice==='0'));if(optical.eye==='myopia')attempt();draw()
  }}
  bindChoices('glass-type',v=>{optical.glass=v==='0'?0:Number($('glass-strength').value)*(v==='-'?-1:1);$('glass-control').hidden=v==='0'});
  if($('glass-strength'))$('glass-strength').oninput=e=>{optical.glass=Math.sign(optical.glass||1)*Number(e.target.value);draw()};
 }
 function draw(){
  if(!['lightpath','focus','glasses'].includes(lesson))return;
- const o=drawOptics($('optics-svg'),optical,lesson);renderRetina($('retina-result'),o,optical.lamp);$('distance-value').textContent=distanceLabel(optical.distance);
+ const secret=lesson==='lightpath'&&!guess;const o=drawOptics($('optics-svg'),optical,lesson,secret);renderRetina($('retina-result'),o,optical.lamp);$('retina-result').hidden=secret;$('distance-value').textContent=distanceLabel(optical.distance);
  $('dist-presets').querySelectorAll('button').forEach(b=>setPress(b,Number(b.dataset.choice)===optical.distance));
- $('focus-state').textContent=!optical.lamp?'Kein Licht':o.sharp?'Bild scharf':o.focusX<o.axial?'Fokus vor der Netzhaut':'Fokus hinter der Netzhaut';
+ $('focus-state').textContent=secret?'':!optical.lamp?'Kein Licht':o.sharp?'Bild scharf':o.focusX<o.axial?'Fokus vor der Netzhaut':'Fokus hinter der Netzhaut';
  if($('accom-value'))$('accom-value').textContent=o.accommodation.toLocaleString('de-DE',{maximumFractionDigits:1})+' dpt zusätzlich';
  if($('glass-strength-value'))$('glass-strength-value').textContent=(optical.glass>0?'+':'')+optical.glass.toLocaleString('de-DE',{maximumFractionDigits:2})+' dpt';
+ if($('mechanic'))$('mechanic').hidden=!tried;
  if($('mechanic')){const a=o.accommodation/o.max; $('mechanic').innerHTML=lensMechanism(a)+`<p style="font-size:.88rem">${a>.15?'Fasern weniger gespannt · Linse stärker gewölbt':'Fasern stärker gespannt · Linse flacher'}</p>`;}
 
- if(lesson==='lightpath')$('observation-text').textContent=optical.lamp?'Das Dach wird unten und die Grundfläche oben abgebildet. Das Netzhautbild steht auf dem Kopf und ist viel kleiner als das Haus.':'Ohne Licht vom Gegenstand kann das Auge ihn nicht sehen. Das Auge sendet keine Sehstrahlen aus.';
- if(lesson==='focus')$('observation-text').textContent=optical.auto?'Verschiebe das Haus: Beim Nahsehen muss die Linse stärker brechen. Sperre die automatische Einstellung und beobachte, wie das Netzhautbild unscharf wird.':o.sharp?'Die Strahlen treffen sich nahezu auf der Netzhaut. Verändere den Abstand, ohne die Linse nachzustellen.':'Verändere die Linsenwölbung, bis beide Strahlenbündel ihre Bildpunkte auf der Netzhaut bilden.';
- if(lesson==='glasses')$('observation-text').textContent=optical.eye==='myopia'?'Der Augapfel ist hier zu lang. Probiere ein Minusglas, um den Fokus nach hinten zu verschieben.':optical.eye==='hyperopia'?'Der Augapfel ist hier zu kurz. Die Linse ist für diesen Vergleich entspannt. Ein Plusglas kann den Fokus vorverlegen.':optical.eye==='presbyopia'?'Die Linse kann sich nur begrenzt stärker wölben. Ein Plusglas hilft beim Nahsehen.':'Wähle einen Sehfehler und prüfe, ob ein geeignetes Brillenglas die Abbildung verbessert.';
+ if(lesson==='lightpath')explain(optical.lamp?'Das Dach wird unten und die Grundfläche oben abgebildet. Das Netzhautbild steht auf dem Kopf und ist viel kleiner als das Haus.':'Ohne Licht vom Gegenstand kann das Auge ihn nicht sehen. Das Auge sendet keine Sehstrahlen aus.');
+ if(lesson==='focus')explain(optical.auto?'Verschiebe das Haus: Beim Nahsehen muss die Linse stärker brechen. Sperre die automatische Einstellung und beobachte, wie das Netzhautbild unscharf wird.':o.sharp?'Die Strahlen treffen sich nahezu auf der Netzhaut. Verändere den Abstand, ohne die Linse nachzustellen.':'Verändere die Linsenwölbung, bis beide Strahlenbündel ihre Bildpunkte auf der Netzhaut bilden.');
+ if(lesson==='glasses')explain(optical.eye==='myopia'?(o.sharp?'Der Augapfel ist hier zu lang. Mit diesem Glas treffen sich die Strahlen wieder auf der Netzhaut.':o.focusX<o.axial?'Der Augapfel ist hier zu lang: Die Strahlen treffen sich vor der Netzhaut. Probiere ein Minusglas.':'Dieses Glas ist zu stark: Die Treffpunkte liegen jetzt hinter der Netzhaut.'):optical.eye==='hyperopia'?(o.sharp?'Der Augapfel ist hier zu kurz. Mit diesem Glas treffen sich die Strahlen wieder auf der Netzhaut.':o.focusX>o.axial?'Der Augapfel ist hier zu kurz: Die Strahlen würden sich erst hinter der Netzhaut treffen (Linse hier entspannt). Probiere ein Plusglas.':'Dieses Glas ist zu stark: Die Treffpunkte liegen jetzt vor der Netzhaut.'):optical.eye==='presbyopia'?'Die Linse kann sich nur begrenzt stärker wölben. Ein Plusglas hilft beim Nahsehen.':'Wähle einen Sehfehler und prüfe, ob ein geeignetes Brillenglas die Abbildung verbessert.');
 }
 let drag=null;
 $('optics-svg').addEventListener('pointerdown',e=>{if(!e.target.closest('[data-object]'))return;drag={x:e.clientX,dist:distanceToSlider(optical.distance)};$('optics-svg').setPointerCapture(e.pointerId)});
@@ -103,9 +127,9 @@ $('optics-svg').addEventListener('keydown',e=>{if(!e.target.closest('[data-objec
 
 function renderBrightness(){
  $('light-experiment').innerHTML=`<div class="light-stage"><div class="scene-window" id="night-scene"><img src="assets/desk.jpg" alt="Schreibtisch mit Büchern und Lampe am Fenster" draggable="false"><div id="dark-overlay"></div><span class="scene-label">Simulierter Seheindruck</span></div><div class="iris-eye"><canvas id="photo-iris" width="500" height="500" role="img" aria-label="Anatomische Vorderansicht mit veränderlicher Pupillenöffnung"></canvas><p><strong>Pupille</strong> · <span id="pupil-size"></span></p></div></div><div class="light-controls"><button id="light-toggle" class="primary">Licht ausschalten</button><button id="time-toggle">Pause</button><button id="time-forward">20 Minuten später</button></div><div class="meter-row"><div><strong>Pupillenweite</strong><div class="meter"><span id="pupil-meter"></span></div></div><div><strong>Netzhaut&shy;empfindlichkeit</strong><div class="meter"><span id="adapt-meter"></span></div></div></div><p style="font-size:.85rem;color:var(--muted)">Zeitraffer: Sekunden stehen für Minuten retinaler Anpassung. Kein individueller Messwert.</p>`;
- $('light-toggle').onclick=()=>{bright=!bright;paused=false;$('time-toggle').textContent='Pause';updateLight()};
+ $('light-toggle').onclick=()=>{attempt();bright=!bright;paused=false;$('time-toggle').textContent='Pause';updateLight()};
  $('time-toggle').onclick=()=>{paused=!paused;$('time-toggle').textContent=paused?'Fortsetzen':'Pause'};
- $('time-forward').onclick=()=>{pupil=bright?2.5:7;adapt=bright?1:0;updateLight()};
+ $('time-forward').onclick=()=>{if(!bright)attempt();pupil=bright?2.5:7;adapt=bright?1:0;updateLight()};
  updateLight();
 }
 function updateLight(){
@@ -113,15 +137,15 @@ function updateLight(){
  drawIris($('photo-iris'),pupil);$('pupil-size').textContent=pupil.toFixed(1).replace('.',',')+' mm (Modell)';
  $('pupil-meter').style.width=pupil/8*100+'%';$('adapt-meter').style.width=(1-adapt*.82)*100+'%';$('dark-overlay').style.opacity=bright?'0':String(.68+.26*adapt);
  $('night-scene').querySelector('img').style.filter=bright?'none':`saturate(${.06+.29*adapt})`;$('light-toggle').textContent=bright?'Licht ausschalten':'Licht einschalten';
- $('observation-text').textContent=bright?'Die Iris verengt die Pupille. Bei ausreichend Licht liefern Zapfen detailreiches Farbsehen.':'Die Pupille weitet sich schnell. Die Netzhaut wird erst nach und nach lichtempfindlicher; Stäbchen werden wichtiger, Farben und Details bleiben eingeschränkt.';
+ explain(bright?'Die Iris verengt die Pupille. Bei ausreichend Licht liefern Zapfen detailreiches Farbsehen.':'Die Pupille weitet sich schnell. Die Netzhaut wird erst nach und nach lichtempfindlicher; Stäbchen werden wichtiger, Farben und Details bleiben eingeschränkt.');
 }
 function startAdaptation(){timer=setInterval(()=>{if(paused||lesson!=='brightness')return;let pTar=bright?2.5:7,aTar=bright?1:0;pupil+=(pTar-pupil)*.23;adapt+=(aTar-adapt)*(bright?.04:.012);updateLight()},100)}
 function renderSignals(){
- $('signal-experiment').innerHTML=`<div class="signal-diagram"><div class="unit"><div class="signal-photo retina-photo"><img src="assets/praeparat.jpg" alt="Netzhaut im anatomischen Präparat"><span class="retina-target" aria-hidden="true"></span></div><strong>Netzhaut</strong><p>Licht trifft auf Sinneszellen</p></div><span class="signal-arrow" aria-hidden="true">›</span><div class="unit"><div class="signal-photo cell-photo"><img id="cell-image" src="assets/cones.jpg" alt="Vergrößerte, modellhafte Zapfen"></div><strong id="cell-label">Zapfen</strong><p id="cell-desc">Farben und feine Details</p></div><span class="signal-arrow neural" aria-hidden="true">›</span><div class="unit"><div class="signal-photo brain-photo"><img src="assets/brain.jpg" alt="Anatomisches Gehirnpräparat"></div><strong>Sehnerv und Gehirn</strong><p>Neuronale Signale werden verarbeitet</p></div></div><div class="light-controls">${choices('cell-choice',[['cones','Zapfen'],['rods','Stäbchen']],cell)}<button id="signal-flash" class="primary">Lichtreiz auslösen</button></div><p id="signal-feedback" role="status">Die Lichtrezeptoren reagieren auf das einfallende Licht.</p><div class="blind-card"><h2>Finde deinen blinden Fleck</h2><p>Schließe dein linkes Auge. Halte das Gerät etwa eine Armlänge entfernt, fixiere mit dem rechten Auge das Kreuz und führe es langsam näher. Verändere bei Bedarf den Abstand des Punktes.</p><div class="blind-track"><span id="blind-cross">+</span><span id="blind-dot"></span></div>${field('blind-slide','Punktabstand',60,25,85,1,'variabel')}<p>Verschwindet der Punkt kurz, fällt sein Bild auf die Papille, wo es keine Lichtsinneszellen gibt. Falls nicht, ändere den Abstand. Kein medizinischer Sehtest.</p></div>`;
+ $('signal-experiment').innerHTML=`<div class="signal-diagram"><div class="unit"><div class="signal-photo retina-photo"><img src="assets/praeparat.jpg" alt="Netzhaut im anatomischen Präparat"><span class="retina-target" aria-hidden="true"></span></div><strong>Netzhaut</strong><p>Licht trifft auf Sinneszellen</p></div><span class="signal-arrow" aria-hidden="true">›</span><div class="unit"><div class="signal-photo cell-photo"><img id="cell-image" src="assets/cones.jpg" alt="Vergrößerte, modellhafte Zapfen"></div><strong id="cell-label">Zapfen</strong><p id="cell-desc">Farben und feine Details</p></div><span class="signal-arrow neural" aria-hidden="true">›</span><div class="unit"><div class="signal-photo brain-photo"><img src="assets/brain.jpg" alt="Anatomisches Gehirnpräparat"></div><strong>Sehnerv und Gehirn</strong><p>Neuronale Signale werden verarbeitet</p></div></div><div class="light-controls">${choices('cell-choice',[['cones','Zapfen'],['rods','Stäbchen']],cell)}<button id="signal-flash" class="primary">Lichtreiz auslösen</button></div><p id="signal-feedback" role="status">Die Lichtrezeptoren reagieren auf das einfallende Licht.</p><div class="blind-card"><h2>Finde deinen blinden Fleck</h2><p>Schließe dein linkes Auge. Halte das Gerät etwa eine Armlänge entfernt, fixiere mit dem rechten Auge das Kreuz und führe es langsam näher. Verändere bei Bedarf den Abstand des Punktes.</p><div class="blind-track"><span id="blind-cross">+</span><span id="blind-dot"></span></div>${field('blind-slide','Punktabstand',60,25,85,1,'variabel')}<p>Verschwindet der Punkt kurz? Falls nicht, ändere den Abstand. Kein medizinischer Sehtest.</p></div>`;
  $('cell-choice').querySelectorAll('button').forEach(b=>b.onclick=()=>{cell=b.dataset.choice;$('cell-choice').querySelectorAll('button').forEach(x=>setPress(x,x===b));showCell()});
  $('signal-flash').onclick=()=>{document.querySelector('.signal-diagram').classList.add('signal-active');$('signal-feedback').textContent=cell==='cones'?'Zapfen reagieren bei ausreichendem Licht. Über weitere Netzhautzellen verändern sich die Signale der Ganglienzellen.':'Stäbchen sind bei schwachem Licht besonders empfindlich. Die Information wird in der Netzhaut gebündelt und im Sehnerv weitergeleitet.';$('signal-feedback').style.background='#e2ede6';$('signal-feedback').style.padding='8px'};
- $('blind-slide').oninput=e=>$('blind-dot').style.left=e.target.value+'%';
- showCell();$('observation-text').textContent='Die Netzhaut verarbeitet Lichtreize zu Signalen. Das Gehirn verarbeitet diese Informationen zu Wahrnehmung – es dreht kein fertiges Foto um.';
+ $('blind-slide').oninput=e=>{$('blind-dot').style.left=e.target.value+'%'};
+ showCell();explain('An der Austrittsstelle des Sehnervs (Papille) gibt es keine Lichtsinneszellen, dort entsteht der blinde Fleck. Die Netzhaut verarbeitet Lichtreize zu Signalen. Das Gehirn verarbeitet diese Informationen zu Wahrnehmung – es dreht kein fertiges Foto um.');
 }
 function showCell(){
  document.querySelector('.signal-diagram')?.classList.remove('signal-active');const cones=cell==='cones';$('cell-image').src=cones?'assets/cones.jpg':'assets/rods.jpg';$('cell-image').alt=cones?'Vergrößerte, modellhafte Zapfen mit konisch zulaufenden Außensegmenten':'Vergrößerte, modellhafte Stäbchen mit zylindrischen Außensegmenten';

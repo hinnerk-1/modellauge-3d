@@ -70,3 +70,4 @@
 /* External comparison image: no third differently sized house in the result. */
 #optics-svg .image-label,#optics-svg .image-label-small{paint-order:stroke;stroke:#fff8e9;stroke-width:1.6px;stroke-linejoin:round}
 @media(max-width:700px){#optics-svg .anatomy-optic-labels{display:none}#optics-svg .image-label{font-size:20px}#optics-svg .image-label-small{font-size:18px}.retina-result{display:grid;grid-template-columns:1fr;gap:4px}}
+.predict-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.predict-options:empty{display:none}

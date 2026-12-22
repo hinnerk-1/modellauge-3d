@@ -37,8 +37,28 @@
 .retina-target{position:absolute;top:31%;left:58%;width:24%;height:36%;border:2px solid #ad712c;border-radius:50%;background:#ffcf8050}
 .signal-diagram .signal-arrow{align-self:center;background:#f6eee5;color:#aa7631;border:1px solid #c49a5e;border-radius:50%;height:36px;width:36px;display:grid;place-items:center;flex:none}
 .signal-diagram .signal-arrow.neural{color:#466d84;border-color:#7899a8}
-.signal-active .cell-photo{outline:2px solid #d0a354;outline-offset:3px;border-radius:12px;background:#ffe5a133}
-.signal-active .signal-arrow.neural{background:#466d84;color:white}
+#signal-experiment { gap: 10px; }
+.signal-choice { justify-self: center; width: min(100%, 22rem); }
+#signal-feedback, #signal-experiment:not([hidden]) + .observation {
+  width: min(100%, 76ch);
+  margin-inline: auto;
+}
+#signal-feedback { background: #e2ede6; padding: 8px 12px; }
+.signal-active .signal-photo { outline: 2px solid transparent; outline-offset: 2px; border-radius: 12px; }
+.signal-active .signal-arrow.neural { background: #466d84; color: white; }
+@keyframes signal-step {
+  25%, 75% { outline-color: var(--teal); box-shadow: 0 0 10px #086c6840; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signal-active .signal-photo, .signal-active .signal-arrow { animation: signal-step .65s ease-in-out; }
+  .signal-active .signal-arrow { animation-delay: .35s; outline: 2px solid transparent; }
+  .signal-active .cell-photo { animation-delay: .7s; }
+  .signal-active .signal-arrow.neural { animation-delay: 1.05s; }
+  .signal-active .brain-photo { animation-delay: 1.4s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-active .signal-photo { outline-color: var(--teal); }
+}
 .layer-arc{height:20px;box-shadow:inset 0 1px 3px #fff9,inset 0 -3px 5px #58391f66;background-size:cover;background-position:center}
 .layer-choice[data-layer=lederhaut] .layer-arc{background-image:url(assets/sclera-material.jpg)}
 .layer-choice[data-layer=aderhaut] .layer-arc{background-image:url(assets/choroid-material.jpg)}
@@ -52,7 +72,7 @@
 .iris-eye canvas{mask-image:radial-gradient(ellipse at 50% 49%,#000 60%,transparent 77%);-webkit-mask-image:radial-gradient(ellipse at 50% 49%,#000 60%,transparent 77%)}
 .brain-photo img,.retina-photo img{mask-image:radial-gradient(ellipse,#000 66%,transparent 78%);-webkit-mask-image:radial-gradient(ellipse,#000 66%,transparent 78%)}
 .retina-photo img{object-fit:contain}
-.signal-diagram .light-controls{align-items:center}
+
 @media(max-width:700px){
  .light-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
  .light-controls>button{width:100%;height:44px;min-width:0;padding:4px 8px;font-size:.86rem}
@@ -102,3 +122,11 @@ footer{padding-top:8px;padding-bottom:8px}
 @media(max-width:700px){.scene-window{aspect-ratio:1}}
 .scene-window{max-height:calc(100vh - 400px)}.iris-eye canvas{max-height:calc(100vh - 420px)}
 :root{color-scheme:only light}
+
+#signal-experiment .signal-photo { max-height: clamp(110px, calc(100vh - 475px), 360px); }
+#signal-experiment .signal-photo img { max-height: inherit; }
+@media (max-width: 700px) {
+  #signal-experiment .signal-photo { max-height: 160px; }
+  .signal-active .signal-photo { outline-offset: -2px; }
+  .signal-diagram .unit { overflow-wrap: anywhere; }
+}

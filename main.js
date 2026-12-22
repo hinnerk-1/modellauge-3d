@@ -10,7 +10,7 @@ const lessons=[
  {id:'focus',title:'Scharf sehen',question:'Wie stellt dein Auge scharf?',subtitle:'Die Linse passt ihre Wölbung dem Abstand des Gegenstands an.',desc:'Akkommodation im Alltag'},
  {id:'glasses',title:'Mit und ohne Brille',question:'Warum brauchen manche Menschen eine Brille?',subtitle:'Kurz-, Weit- und Altersweitsichtigkeit und ihre Korrektur durch Brillengläser.',desc:'Kurz-, Weit- und Altersweitsichtigkeit'},
  {id:'brightness',title:'Hell und dunkel',question:'Was verändert sich bei Dunkelheit?',subtitle:'Die Pupille reagiert schnell, die Netzhaut passt sich langsamer an.',desc:'Pupille und Adaptation'},
- {id:'signals',title:'Vom Licht zum Sehen',question:'Wie wird aus Licht ein Seheindruck?',subtitle:'Sinneszellen der Netzhaut, Signale zum Gehirn und der blinde Fleck.',desc:'Sinneszellen, Signale und Gehirn'}
+ {id:'signals',title:'Vom Licht zum Sehen',question:'Wie wird aus Licht ein Seheindruck?',subtitle:'Wähle Zapfen oder Stäbchen und verfolge den Signalweg bis zum Gehirn.',desc:'Sinneszellen, Signale und Gehirn'}
 ];
 const initial=()=>({eye:'normal',distance:5000,auto:true,accommodation:0,glass:0,pupil:4,lamp:true});
 let optical=initial(),lesson='anatomy',selected='netzhaut',view='specimen',bright=true,adapt=1,pupil=2.5,paused=false,cell='cones',timer=null;
@@ -118,14 +118,22 @@ function updateLight(){
 }
 function startAdaptation(){timer=setInterval(()=>{if(paused||lesson!=='brightness')return;let pTar=bright?2.5:7,aTar=bright?1:0;pupil+=(pTar-pupil)*.23;adapt+=(aTar-adapt)*(bright?.04:.012);updateLight()},100)}
 function renderSignals(){
- $('signal-experiment').innerHTML=`<div class="signal-diagram"><div class="unit"><div class="signal-photo retina-photo"><img src="assets/praeparat-schnitt.jpg" alt="Netzhaut im anatomischen Präparat"><span class="retina-target" aria-hidden="true"></span></div><strong>Netzhaut</strong><p>Licht trifft auf Sinneszellen</p></div><span class="signal-arrow" aria-hidden="true">›</span><div class="unit"><div class="signal-photo cell-photo"><img id="cell-image" src="assets/cones.jpg" alt="Vergrößerte, modellhafte Zapfen"></div><strong id="cell-label">Zapfen</strong><p id="cell-desc">Farben und feine Details</p></div><span class="signal-arrow neural" aria-hidden="true">›</span><div class="unit"><div class="signal-photo brain-photo"><img src="assets/brain.jpg" alt="Anatomisches Gehirnpräparat"></div><strong>Sehnerv und Gehirn</strong><p>Neuronale Signale werden verarbeitet</p></div></div><div class="light-controls">${choices('cell-choice',[['cones','Zapfen'],['rods','Stäbchen']],cell)}<button id="signal-flash" class="primary">Lichtreiz auslösen</button></div><p id="signal-feedback" role="status">Die Lichtrezeptoren reagieren auf das einfallende Licht.</p>`;
- $('cell-choice').querySelectorAll('button').forEach(b=>b.onclick=()=>{cell=b.dataset.choice;$('cell-choice').querySelectorAll('button').forEach(x=>setPress(x,x===b));showCell()});
- $('signal-flash').onclick=()=>{document.querySelector('.signal-diagram').classList.add('signal-active');$('signal-feedback').textContent=cell==='cones'?'Zapfen reagieren bei ausreichendem Licht. Über weitere Netzhautzellen verändern sich die Signale der Ganglienzellen.':'Stäbchen sind bei schwachem Licht besonders empfindlich. Die Information wird in der Netzhaut gebündelt und im Sehnerv weitergeleitet.';$('signal-feedback').style.background='#e2ede6';$('signal-feedback').style.padding='8px'};
+ $('signal-experiment').innerHTML=`<div class="signal-diagram"><div class="unit"><div class="signal-photo retina-photo"><img src="assets/praeparat-schnitt.jpg" alt="Netzhaut im anatomischen Präparat"><span class="retina-target" aria-hidden="true"></span></div><strong>Netzhaut</strong><p>Licht trifft auf Sinneszellen</p></div><span class="signal-arrow" aria-hidden="true">›</span><div class="unit"><div class="signal-photo cell-photo"><img id="cell-image" src="assets/cones.jpg" alt="Vergrößerte, modellhafte Zapfen"></div><strong id="cell-label">Zapfen</strong><p id="cell-desc">Farben und feine Details</p></div><span class="signal-arrow neural" aria-hidden="true">›</span><div class="unit"><div class="signal-photo brain-photo"><img src="assets/brain.jpg" alt="Anatomisches Gehirnpräparat"></div><strong>Sehnerv und Gehirn</strong><p>Neuronale Signale werden verarbeitet</p></div></div><div class="signal-choice">${choices('cell-choice',[['cones','Zapfen'],['rods','Stäbchen']],cell)}</div><p id="signal-feedback" role="status"></p>`;
+ $('cell-choice').querySelectorAll('button').forEach(b=>b.onclick=()=>{cell=b.dataset.choice;$('cell-choice').querySelectorAll('button').forEach(x=>setPress(x,x===b));showCell(true)});
  showCell();explain('An der Austrittsstelle des Sehnervs (Papille) gibt es keine Lichtsinneszellen, dort entsteht der blinde Fleck. Die Netzhaut verarbeitet Lichtreize zu Signalen. Das Gehirn verarbeitet diese Informationen zu Wahrnehmung – es dreht kein fertiges Foto um.');
 }
-function showCell(){
- document.querySelector('.signal-diagram')?.classList.remove('signal-active');const cones=cell==='cones';$('cell-image').src=cones?'assets/cones.jpg':'assets/rods.jpg';$('cell-image').alt=cones?'Vergrößerte, modellhafte Zapfen mit konisch zulaufenden Außensegmenten':'Vergrößerte, modellhafte Stäbchen mit zylindrischen Außensegmenten';
- $('cell-label').textContent=cones?'Zapfen':'Stäbchen';$('cell-desc').textContent=cones?'Farben und feine Details':'Empfindlich bei schwachem Licht';$('signal-feedback').textContent=cones?'Zapfen sind besonders in der Fovea dicht angeordnet.':'Stäbchen befinden sich vor allem außerhalb der Fovea.';
+function showCell(animate=false){
+ const cones=cell==='cones';$('cell-image').src=cones?'assets/cones.jpg':'assets/rods.jpg';$('cell-image').alt=cones?'Vergrößerte, modellhafte Zapfen mit konisch zulaufenden Außensegmenten':'Vergrößerte, modellhafte Stäbchen mit zylindrischen Außensegmenten';
+ $('cell-label').textContent=cones?'Zapfen':'Stäbchen';$('cell-desc').textContent=cones?'Farben und feine Details':'Empfindlich bei schwachem Licht';$('signal-feedback').textContent=cones
+   ? 'Bei hellem Licht liefern Zapfen Informationen über Farben und feine Details. Über weitere Netzhautzellen und den Sehnerv gelangen die Signale zum Gehirn.'
+   : 'Bei schwachem Licht reagieren Stäbchen besonders empfindlich. Weitere Netzhautzellen bündeln ihre Signale und leiten sie über den Sehnerv zum Gehirn.';
+ const diagram=$('signal-experiment').querySelector('.signal-diagram');
+ diagram.classList.remove('signal-active');
+ if(animate){
+   // Auch eine erneute Auswahl startet den Signalweg von vorn.
+   void diagram.offsetWidth;
+   diagram.classList.add('signal-active');
+ }
 }
 setView('specimen');selectStructure('netzhaut');setLessonHeader(lessons[0]);
 window.__auge={solve,go,anatomy,get optical(){return optical},get lesson(){return lesson}};

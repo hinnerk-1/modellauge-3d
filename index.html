@@ -3,7 +3,12 @@
 <head><meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="darkreader-lock"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f5eee4"><title>Das Auge · Naturwissenschaftliches Lernmodell</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <main class="app">
-<header class="top"><div class="brand">Das Auge<span></span></div><div class="top-actions"><button id="limits" class="quiet">Modellgrenzen</button><button id="learn" aria-expanded="false">Lernweg</button><button id="reset">Zurücksetzen</button><button id="prev-lesson" hidden>‹ Zurück</button><button id="next-lesson" class="primary">Weiter: Licht und Bild ›</button></div></header>
+<header class="top"><div class="brand">Das Auge<span></span></div><button id="limits" type="button">Modellgrenzen</button><nav class="head-nav" aria-label="Station wechseln">
+          <button id="reset" type="button">Zurücksetzen</button>
+          <button id="prev-lesson" type="button" disabled>‹ Zurück</button>
+          <button id="learn" type="button" aria-expanded="false" aria-controls="lesson-nav">Lernweg</button>
+          <button id="next-lesson" type="button" class="primary">Weiter ›</button>
+        </nav></header>
 <aside id="lesson-nav" class="lesson-nav" hidden><div class="lesson-head"><strong>Entdecke das Auge</strong><button id="close-learn" aria-label="Lernweg schließen">Schließen</button></div><nav id="lesson-list" aria-label="Lernweg"></nav></aside>
 <div class="headline"><h1 id="question">Was steckt in deinem Auge?</h1><p id="subtitle">Wähle einen Bestandteil oder lege die Augenhäute frei.</p></div>
 <section id="anatomy" class="view">

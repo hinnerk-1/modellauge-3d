@@ -38,7 +38,7 @@ function closeLearn(){ $('lesson-nav').hidden=true;$('learn').setAttribute('aria
 $('learn').onclick=()=>{const v=$('lesson-nav').hidden;$('lesson-nav').hidden=!v;$('learn').setAttribute('aria-expanded',String(v))};
 $('close-learn').onclick=closeLearn;
 lessons.forEach(l=>{let b=document.createElement('button');b.innerHTML=`${l.title}<span>${l.desc}</span>`;b.dataset.lesson=l.id;b.onclick=()=>go(l.id);$('lesson-list').append(b)});
-function setLessonHeader(l){$('question').textContent=l.question;$('subtitle').textContent=l.subtitle;$('next-lesson').textContent=l.id==='signals'?'Zum Anfang ›':'Weiter: '+lessons[lessons.indexOf(l)+1].title+' ›';$('prev-lesson').hidden=l.id==='anatomy';document.querySelectorAll('[data-lesson]').forEach(b=>setPress(b,b.dataset.lesson===l.id))}
+function setLessonHeader(l){$('question').textContent=l.question;$('subtitle').textContent=l.subtitle;const n=lessons.indexOf(l),last=n===lessons.length-1;$('learn').dataset.pos=`${n+1}/${lessons.length}`;$('learn').textContent=`Lernweg · ${n+1}/${lessons.length}`;$('next-lesson').disabled=last;$('next-lesson').textContent=last?'Ende':'Weiter ›';$('next-lesson').title=last?'':lessons[n+1].title;$('prev-lesson').disabled=n===0;document.querySelectorAll('[data-lesson]').forEach(b=>setPress(b,b.dataset.lesson===l.id))}
 function go(id){
  const l=lessons.find(x=>x.id===id);if(!l)return;lesson=id;closeLearn();clearInterval(timer);timer=null;
  $('anatomy').hidden=id!=='anatomy';$('experiment').hidden=id==='anatomy';$('optical-experiment').hidden=!['lightpath','focus','glasses'].includes(id);$('light-experiment').hidden=id!=='brightness';$('signal-experiment').hidden=id!=='signals';
@@ -49,7 +49,7 @@ function go(id){
  else if(id==='signals'){cell='cones';renderSignals()}
  window.scrollTo({top:0,behavior:'auto'});
 }
-$('next-lesson').onclick=()=>go(lessons[(lessons.findIndex(x=>x.id===lesson)+1)%lessons.length].id);
+$('next-lesson').onclick=()=>go(lessons[Math.min(lessons.length-1,lessons.findIndex(x=>x.id===lesson)+1)].id);
 $('prev-lesson').onclick=()=>go(lessons[Math.max(0,lessons.findIndex(x=>x.id===lesson)-1)].id);
 document.addEventListener('optics-ready',()=>draw());
 $('reset').onclick=()=>{if(lesson==='anatomy'){setView('specimen');selectStructure('netzhaut')}else go(lesson)};
